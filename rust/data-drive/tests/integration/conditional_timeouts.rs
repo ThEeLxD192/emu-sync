@@ -676,7 +676,7 @@ async fn linux_tcp_timeout_distinguishes_stalled_and_active_tls_uploads() {
             metadata: Duration::from_secs(2),
             inactivity: Duration::from_millis(500),
         }
-        .build_with(|| common::direct_client_builder().add_root_certificate(trusted.clone()))
+        .build_with(|| common::direct_client_builder().tls_certs_merge([trusted.clone()]))
         .unwrap();
         let client = ConditionalUpdate::with_clients(
             clients.metadata,

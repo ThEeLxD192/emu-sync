@@ -178,7 +178,7 @@ fn render_game_card(
 
     if let Some(texture) = texture {
         // ContentScale.Fit: keep the aspect ratio inside the cover slot.
-        let size = texture.size_vec2();
+        let size = texture.resolution_vec2();
         let scale = (cover_rect.width() / size.x).min(cover_rect.height() / size.y.max(1.0));
         let image_rect = Rect::from_center_size(cover_rect.center(), size * scale);
         ui.painter().image(

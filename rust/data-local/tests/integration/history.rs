@@ -262,9 +262,9 @@ fn a_history_replaced_with_the_same_size_and_time_is_read_again() {
 
     // Another process writes a history of the same size, and the time even matches.
     replace_by_rename(store.state_file(), new);
-    filetime::set_file_mtime(
+    fs::set_times(
         store.state_file(),
-        filetime::FileTime::from_system_time(modified),
+        fs::FileTimes::new().set_modified(modified),
     )
     .unwrap();
 

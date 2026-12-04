@@ -314,7 +314,7 @@ fn paint_cover_preview(ui: &mut Ui, rect: Rect, path: Option<&str>, cover_cache:
     let texture = path.and_then(|p| cover_cache.get_or_load(ui.ctx(), p));
     if let Some(texture) = texture {
         let area = rect.shrink(4.0);
-        let size = texture.size_vec2();
+        let size = texture.resolution_vec2();
         let scale = (area.width() / size.x).min(area.height() / size.y.max(1.0));
         ui.painter().image(
             texture.id(),

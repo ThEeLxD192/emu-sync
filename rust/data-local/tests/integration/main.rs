@@ -12,6 +12,7 @@ mod location_writability;
 mod path_identity;
 mod pinned_path;
 mod pinned_path_windows;
+mod reconciled_upload_modified_time;
 mod recovery_store;
 mod restore_paths;
 mod save_access;

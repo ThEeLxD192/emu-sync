@@ -186,7 +186,11 @@ async fn direct_clients_child() {
         );
     }
 
-    let control_status = reqwest::Client::new()
+    // Keeps the environment's proxy; no roots, so the host's certificate store is not read.
+    let control_status = reqwest::Client::builder()
+        .tls_certs_only(Vec::new())
+        .build()
+        .unwrap()
         .get(origin.url(CONTROL_PATH))
         .send()
         .await

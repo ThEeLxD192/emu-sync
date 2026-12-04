@@ -9,6 +9,7 @@
 
 use crate::common;
 
+use aws_lc_rs::signature::Ed25519KeyPair;
 use base64::{Engine, engine::general_purpose::STANDARD};
 use common::{
     read_http_request_async,
@@ -23,7 +24,6 @@ use emusync_desktop_app::{
 };
 use emusync_domain::config::Language;
 use emusync_presentation::{actions::UiAction, dialogs::update_failure_message, i18n};
-use ring::signature::Ed25519KeyPair;
 use std::{
     process::Command,
     sync::{

@@ -128,7 +128,7 @@ fn release_client_trusting(
     certificate: &reqwest::Certificate,
 ) -> reqwest::Client {
     release_client_builder(transport)
-        .add_root_certificate(certificate.clone())
+        .tls_certs_merge([certificate.clone()])
         .no_proxy()
         .build()
         .expect("build release client")

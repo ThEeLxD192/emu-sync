@@ -519,8 +519,13 @@ fn upload_guarded_success_records_checkpoint_updates_mtime_and_clears_recovery_e
         let digest = file_sha256(&save).unwrap();
 
         // Set old mtime: 1_000_000_000 seconds
-        filetime::set_file_mtime(&save, filetime::FileTime::from_unix_time(1_000_000_000, 0))
-            .unwrap();
+        fs::set_times(
+            &save,
+            fs::FileTimes::new().set_modified(
+                std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000_000),
+            ),
+        )
+        .unwrap();
 
         let recovery = Arc::new(RecoveryStore::new(&config_path).unwrap());
         let history = Arc::new(SyncHistoryStore::new(&config_path).unwrap());
@@ -569,9 +574,11 @@ fn upload_guarded_success_records_checkpoint_updates_mtime_and_clears_recovery_e
         assert_eq!(cp.remote_id, "new-remote-id");
 
         // 3. mtime on disk updated to 1_780_000_123 seconds
-        let disk_mtime =
-            filetime::FileTime::from_last_modification_time(&fs::metadata(&save).unwrap());
-        assert_eq!(disk_mtime.unix_seconds(), 1_780_000_123);
+        let disk_mtime = fs::metadata(&save).unwrap().modified().unwrap();
+        assert_eq!(
+            disk_mtime,
+            std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_780_000_123)
+        );
     });
 }
 

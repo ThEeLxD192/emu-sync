@@ -115,9 +115,11 @@ async fn completed_download_replaces_destination() {
         (last.name.as_str(), last.transferred, last.total),
         ("save", 3, Some(3))
     );
-    let modified =
-        filetime::FileTime::from_last_modification_time(&std::fs::metadata(&destination).unwrap());
-    assert_eq!(modified.unix_seconds(), 1_700_000_000);
+    let modified = std::fs::metadata(&destination).unwrap().modified().unwrap();
+    assert_eq!(
+        modified,
+        std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_700_000_000)
+    );
     assert_eq!(std::fs::read(&destination).unwrap(), b"new");
     assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
     server.join().unwrap();
@@ -293,10 +295,12 @@ async fn inactivity_timeout_and_pre_epoch_timestamp_preserve_stage_hygiene() {
         });
     assert!(!has_parts);
 
-    let mtime =
-        filetime::FileTime::from_last_modification_time(&std::fs::metadata(&destination).unwrap());
-    assert_eq!(mtime.unix_seconds(), -2);
-    assert_eq!(mtime.nanoseconds(), 500_000_000);
+    // -2 s + 500 ms: 1.5 s before the epoch.
+    let mtime = std::fs::metadata(&destination).unwrap().modified().unwrap();
+    assert_eq!(
+        mtime,
+        std::time::UNIX_EPOCH - std::time::Duration::from_millis(1_500)
+    );
 
     server.join().unwrap();
 }

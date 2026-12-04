@@ -13,10 +13,10 @@ use std::{
 use tempfile::tempdir;
 
 fn set_mtime(dir: &Path, seconds: u64) {
-    // `File::open` cannot open a directory on Windows; filetime handles both platforms.
-    filetime::set_file_mtime(
+    // `File::open` cannot open a directory on Windows; `fs::set_times` handles both platforms.
+    fs::set_times(
         dir,
-        filetime::FileTime::from_system_time(SystemTime::UNIX_EPOCH + Duration::from_secs(seconds)),
+        fs::FileTimes::new().set_modified(SystemTime::UNIX_EPOCH + Duration::from_secs(seconds)),
     )
     .unwrap();
 }

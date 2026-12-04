@@ -283,7 +283,7 @@ impl UpdateDownloader {
 
         staged_file.activate_async();
         let mut bytes_read = 0u64;
-        let mut sha256 = ring::digest::Context::new(&ring::digest::SHA256);
+        let mut sha256 = aws_lc_rs::digest::Context::new(&aws_lc_rs::digest::SHA256);
 
         while let Some(chunk_res) = tokio::time::timeout(self.inactivity_timeout, stream.next())
             .await
