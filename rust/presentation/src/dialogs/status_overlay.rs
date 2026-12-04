@@ -190,6 +190,15 @@ pub fn conflict_card_id(key: &str) -> Id {
     Id::unique(("conflict_card", key))
 }
 
+/// Inner margin of every status dialog.
+const DIALOG_MARGIN: i8 = 28;
+/// Space kept between a dialog and the window edges when the dialog is as tall as fits.
+const DIALOG_WINDOW_GAP: f32 = 12.0;
+/// Space above the dialog buttons plus their height.
+const BUTTON_ROW_HEIGHT: f32 = 16.0 + 40.0;
+const FOLDER_LIST_MIN_HEIGHT: f32 = 80.0;
+const FOLDER_LIST_MAX_HEIGHT: f32 = 300.0;
+
 fn overlay(id: &str, border: Color32) -> Modal {
     Modal::new(Id::unique(id))
         .backdrop_color(Color32::from_black_alpha(160))
@@ -198,7 +207,7 @@ fn overlay(id: &str, border: Color32) -> Modal {
                 .fill(SURFACE)
                 .stroke(Stroke::new(1.0, border))
                 .corner_radius(20)
-                .inner_margin(Margin::same(28)),
+                .inner_margin(Margin::same(DIALOG_MARGIN)),
         )
 }
 
@@ -227,10 +236,10 @@ fn status_dialog(
                 paint_glyph(ui, rect.center(), icon, 32.0, color);
             }
             ui.add_space(20.0);
-            ui.label(RichText::new(title).font(bold(15.0)).color(ON_BACKGROUND));
+            ui.label(RichText::new(title).font(bold(16.0)).color(ON_BACKGROUND));
             if let Some(subtitle) = subtitle {
                 ui.add_space(8.0);
-                ui.label(RichText::new(subtitle).size(12.0).color(ON_SURFACE_DIM));
+                ui.label(RichText::new(subtitle).size(13.0).color(ON_SURFACE_DIM));
             }
         });
     });
@@ -260,12 +269,12 @@ fn conflict_dialog(
                     .color(WARNING),
             );
             ui.add_space(4.0);
-            ui.label(RichText::new(game_name).size(13.0).color(ON_SURFACE_DIM));
+            ui.label(RichText::new(game_name).size(14.0).color(ON_SURFACE_DIM));
             ui.add_space(12.0);
         });
         ui.label(
             RichText::new(t.save_conflict_hint)
-                .size(12.0)
+                .size(13.0)
                 .color(ON_SURFACE_DIM),
         );
         ui.add_space(20.0);
@@ -323,9 +332,9 @@ fn conflict_card(
             .layout(Layout::top_down(Align::Center)),
     );
     // Not selectable: selectable labels sense clicks and would swallow the card's.
-    text_ui.add(Label::new(RichText::new(title).font(bold(13.0)).color(color)).selectable(false));
+    text_ui.add(Label::new(RichText::new(title).font(bold(14.0)).color(color)).selectable(false));
     text_ui.add_space(4.0);
-    text_ui.add(Label::new(RichText::new(date).size(12.0).color(ON_SURFACE_DIM)).selectable(false));
+    text_ui.add(Label::new(RichText::new(date).size(13.0).color(ON_SURFACE_DIM)).selectable(false));
     response.clicked()
 }
 
@@ -348,40 +357,50 @@ fn save_folders_dialog(
                     .color(PRIMARY),
             );
             ui.add_space(4.0);
-            ui.label(RichText::new(game_name).size(13.0).color(ON_SURFACE_DIM));
+            ui.label(RichText::new(game_name).size(14.0).color(ON_SURFACE_DIM));
             ui.add_space(12.0);
         });
         ui.label(
             RichText::new(t.choose_save_folders_hint)
-                .size(12.0)
+                .size(13.0)
                 .color(ON_SURFACE_DIM),
         );
         ui.add_space(16.0);
-        ScrollArea::vertical().max_height(300.0).show(ui, |ui| {
-            for (group_index, group) in groups.iter().enumerate() {
-                ui.label(
-                    RichText::new(&group.name)
-                        .font(bold(13.0))
-                        .color(ON_BACKGROUND),
-                );
-                ui.label(
-                    RichText::new(files_summary(t, &group.files))
-                        .size(12.0)
-                        .color(ON_SURFACE_DIM),
-                );
-                ui.add_space(6.0);
-                for (folder_index, folder) in folders.iter().enumerate() {
-                    let picked = selection.folders.get(group_index) == Some(&Some(folder_index));
-                    let id = save_folder_option_id(group_index, folder_index);
-                    if folder_option(ui, id, folder, picked)
-                        && let Some(slot) = selection.folders.get_mut(group_index)
-                    {
-                        *slot = Some(folder_index);
+        // The list gives up height so that the buttons below stay inside short windows.
+        let above_list = ui.min_rect().height();
+        let list_height = (ctx.content_rect().height()
+            - 2.0 * (f32::from(DIALOG_MARGIN) + DIALOG_WINDOW_GAP)
+            - above_list
+            - BUTTON_ROW_HEIGHT)
+            .clamp(FOLDER_LIST_MIN_HEIGHT, FOLDER_LIST_MAX_HEIGHT);
+        ScrollArea::vertical()
+            .max_height(list_height)
+            .show(ui, |ui| {
+                for (group_index, group) in groups.iter().enumerate() {
+                    ui.label(
+                        RichText::new(&group.name)
+                            .font(bold(14.0))
+                            .color(ON_BACKGROUND),
+                    );
+                    ui.label(
+                        RichText::new(files_summary(t, &group.files))
+                            .size(13.0)
+                            .color(ON_SURFACE_DIM),
+                    );
+                    ui.add_space(6.0);
+                    for (folder_index, folder) in folders.iter().enumerate() {
+                        let picked =
+                            selection.folders.get(group_index) == Some(&Some(folder_index));
+                        let id = save_folder_option_id(group_index, folder_index);
+                        if folder_option(ui, id, folder, picked)
+                            && let Some(slot) = selection.folders.get_mut(group_index)
+                        {
+                            *slot = Some(folder_index);
+                        }
                     }
+                    ui.add_space(12.0);
                 }
-                ui.add_space(12.0);
-            }
-        });
+            });
         ui.add_space(16.0);
         ui.allocate_ui_with_layout(
             vec2(ui.available_width(), 40.0),
@@ -401,7 +420,7 @@ fn save_folders_dialog(
                 let cancel = Pill {
                     text: t.cancel,
                     text_color: PRIMARY,
-                    font: FontId::proportional(13.0),
+                    font: FontId::proportional(14.0),
                     fill: Color32::TRANSPARENT,
                     stroke: Stroke::new(1.0, DIVIDER),
                     padding: vec2(20.0, 0.0),
@@ -447,9 +466,18 @@ fn short_folder(folder: &str) -> String {
     }
 }
 
-/// A full-width, touch-sized radio row; returns whether it was picked this frame.
+/// A full-width, touch-sized radio row, taller when the path wraps to more lines than fit;
+/// returns whether it was picked this frame.
 fn folder_option(ui: &mut Ui, id: Id, folder: &str, picked: bool) -> bool {
-    let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 40.0), Sense::hover());
+    let width = ui.available_width();
+    let text = ui.painter().layout(
+        short_folder(folder),
+        FontId::proportional(13.0),
+        ON_SURFACE,
+        width - 48.0,
+    );
+    let height = (text.size().y + 16.0).max(40.0);
+    let (rect, _) = ui.allocate_exact_size(vec2(width, height), Sense::hover());
     let response = ui
         .interact(rect, id, Sense::click())
         .on_hover_cursor(egui::CursorIcon::PointingHand)
@@ -478,12 +506,6 @@ fn folder_option(ui: &mut Ui, id: Id, folder: &str, picked: bool) -> bool {
     if picked {
         ui.painter().circle_filled(dot, 3.5, PRIMARY);
     }
-    let text = ui.painter().layout(
-        short_folder(folder),
-        FontId::proportional(12.0),
-        ON_SURFACE,
-        rect.width() - 48.0,
-    );
     let text_pos = egui::pos2(rect.left() + 36.0, rect.center().y - text.size().y / 2.0);
     ui.painter().galley(text_pos, text, ON_SURFACE);
     ui.add_space(6.0);
@@ -504,11 +526,11 @@ fn post_sync_failed_dialog(
             alert_icon(ui, glyph::ALERT, ERROR);
             ui.label(
                 RichText::new(t.save_kept_locally)
-                    .font(bold(15.0))
+                    .font(bold(16.0))
                     .color(ERROR),
             );
             ui.add_space(8.0);
-            ui.label(RichText::new(message).size(13.0).color(ON_SURFACE));
+            ui.label(RichText::new(message).size(14.0).color(ON_SURFACE));
             ui.add_space(20.0);
         });
         ui.allocate_ui_with_layout(
@@ -522,7 +544,7 @@ fn post_sync_failed_dialog(
                 let keep_local = Pill {
                     text: t.keep_local,
                     text_color: PRIMARY,
-                    font: FontId::proportional(13.0),
+                    font: FontId::proportional(14.0),
                     fill: Color32::TRANSPARENT,
                     stroke: Stroke::new(1.0, DIVIDER),
                     padding: vec2(20.0, 0.0),
@@ -545,16 +567,16 @@ fn error_dialog(ctx: &egui::Context, message: &str, on_dismiss: &mut dyn FnMut()
         ui.set_max_width(420.0);
         ui.vertical_centered(|ui| {
             alert_icon(ui, glyph::ERROR_OUTLINE, ERROR);
-            ui.label(RichText::new(t.sync_notice).font(bold(15.0)).color(ERROR));
+            ui.label(RichText::new(t.sync_notice).font(bold(16.0)).color(ERROR));
             ui.add_space(8.0);
         });
         ScrollArea::vertical().max_height(260.0).show(ui, |ui| {
-            ui.label(RichText::new(message).size(13.0).color(ON_SURFACE));
+            ui.label(RichText::new(message).size(14.0).color(ON_SURFACE));
         });
         ui.add_space(8.0);
         ui.label(
             RichText::new(t.error_log_hint)
-                .size(12.0)
+                .size(13.0)
                 .color(ON_SURFACE_DIM),
         );
         ui.add_space(20.0);

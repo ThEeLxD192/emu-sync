@@ -144,7 +144,7 @@ pub fn render_drive_setup_dialog(
             }
             if let Some(error) = state.error {
                 ui.add_space(8.0);
-                ui.label(RichText::new(error.message(t)).size(12.0).color(ERROR));
+                ui.label(RichText::new(error.message(t)).size(13.0).color(ERROR));
             }
             ui.add_space(16.0);
 
@@ -179,7 +179,7 @@ fn header(ui: &mut Ui, is_linked: bool) {
             } else {
                 (t.drive_setup_subtitle, ON_SURFACE_DIM)
             };
-            ui.label(RichText::new(status).size(12.0).color(color));
+            ui.label(RichText::new(status).size(13.0).color(color));
         });
     });
 }
@@ -198,7 +198,7 @@ fn info_banner(ui: &mut Ui) {
                 ui.add(
                     Label::new(
                         RichText::new(crate::i18n::tr(ui.ctx()).drive_setup_info)
-                            .size(12.0)
+                            .size(13.0)
                             .color(ON_SURFACE_DIM),
                     )
                     .wrap(),
@@ -248,13 +248,13 @@ fn config_location(
                     ui.with_layout(Layout::top_down(Align::Min), |ui| {
                         ui.label(
                             RichText::new(crate::i18n::tr(ui.ctx()).config_location)
-                                .size(12.0)
+                                .size(13.0)
                                 .color(ON_SURFACE_DIM),
                         );
                         ui.add(
                             Label::new(
                                 RichText::new(config_path)
-                                    .font(FontId::monospace(12.0))
+                                    .font(FontId::monospace(13.0))
                                     .color(ON_SURFACE),
                             )
                             .truncate(),
@@ -277,7 +277,7 @@ fn actions(ui: &mut Ui, state: &mut DriveSetupDialogState, events: &mut DriveSet
                     icon: Some((glyph::LINK_OFF, ERROR)),
                     text: t.unlink_account,
                     text_color: ERROR,
-                    font: FontId::proportional(13.0),
+                    font: FontId::proportional(14.0),
                     fill: Color32::TRANSPARENT,
                     padding: vec2(12.0, 0.0),
                     min_height: 40.0,
@@ -295,7 +295,7 @@ fn actions(ui: &mut Ui, state: &mut DriveSetupDialogState, events: &mut DriveSet
                     icon: Some((glyph::CLOUD_SYNC, Color32::WHITE)),
                     text: t.save_and_connect,
                     text_color: Color32::WHITE,
-                    font: FontId::proportional(13.0),
+                    font: FontId::proportional(14.0),
                     fill: PRIMARY,
                     padding: vec2(20.0, 0.0),
                     min_height: 40.0,

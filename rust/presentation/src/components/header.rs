@@ -131,7 +131,7 @@ fn safe_close_pill(t: &'static Texts) -> Pill<'static> {
     Pill {
         text: t.safe_close,
         text_color: Color32::WHITE,
-        font: FontId::proportional(14.0),
+        font: FontId::proportional(15.0),
         fill: ERROR,
         padding: vec2(16.0, 8.0),
         min_height: 40.0,

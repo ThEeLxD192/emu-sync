@@ -167,7 +167,7 @@ fn folder_row(ui: &mut Ui, frame: &RowFrame<'_>, row: &SidebarRow, events: &mut 
     // Count badge.
     let badge_text = ui.painter().layout_no_wrap(
         count.to_string(),
-        FontId::proportional(12.0),
+        FontId::proportional(13.0),
         ON_SURFACE_DIM,
     );
     let badge = Rect::from_min_max(
@@ -191,7 +191,7 @@ fn folder_row(ui: &mut Ui, frame: &RowFrame<'_>, row: &SidebarRow, events: &mut 
         ui,
         pos2(left, rect.center().y),
         group_name,
-        bold(13.0),
+        bold(14.0),
         name_color,
         right - left,
     );
@@ -312,9 +312,9 @@ fn entry_row(ui: &mut Ui, frame: &RowFrame<'_>, row: &SidebarRow, events: &mut V
 
     let width = right - left - 4.0;
     let title_font = if is_selected {
-        bold(13.0)
+        bold(14.0)
     } else {
-        FontId::proportional(13.0)
+        FontId::proportional(14.0)
     };
     let subtitle = match entry {
         GameEntry::Emulator(emulator) => emulator
@@ -337,7 +337,7 @@ fn entry_row(ui: &mut Ui, frame: &RowFrame<'_>, row: &SidebarRow, events: &mut V
         ui,
         pos2(left, rect.center().y + 9.0),
         &subtitle,
-        FontId::proportional(12.0),
+        FontId::proportional(13.0),
         ON_SURFACE_DIM,
         width,
     );

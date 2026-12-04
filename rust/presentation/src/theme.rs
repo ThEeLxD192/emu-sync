@@ -23,7 +23,7 @@ pub const ERROR: Color32 = Color32::from_rgb(0xF8, 0x51, 0x49);
 
 pub const ON_BACKGROUND: Color32 = Color32::from_rgb(0xE6, 0xED, 0xF3);
 pub const ON_SURFACE: Color32 = Color32::from_rgb(0xC9, 0xD1, 0xD9);
-pub const ON_SURFACE_DIM: Color32 = Color32::from_rgb(0x8B, 0x94, 0x9E);
+pub const ON_SURFACE_DIM: Color32 = Color32::from_rgb(0x9A, 0xA3, 0xAD);
 
 pub const DIVIDER: Color32 = Color32::from_rgb(0x30, 0x36, 0x3D);
 pub const CARD_HOVER: Color32 = Color32::from_rgb(0x22, 0x2D, 0x3D);
@@ -131,10 +131,10 @@ pub fn configure_egui_theme(ctx: &egui::Context) {
 
     ctx.all_styles_mut(|style| {
         style.text_styles = [
-            (TextStyle::Small, FontId::proportional(12.0)),
-            (TextStyle::Body, FontId::proportional(13.0)),
-            (TextStyle::Button, FontId::proportional(13.0)),
-            (TextStyle::Monospace, FontId::monospace(13.0)),
+            (TextStyle::Small, FontId::proportional(13.0)),
+            (TextStyle::Body, FontId::proportional(14.0)),
+            (TextStyle::Button, FontId::proportional(14.0)),
+            (TextStyle::Monospace, FontId::monospace(14.0)),
             (TextStyle::Heading, bold(20.0)),
         ]
         .into();
