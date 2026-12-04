@@ -3,12 +3,12 @@
 //! assets of a draft release and publishes it, so that the updater, which holds the
 //! public key, can refuse an asset whose hash is not in a manifest signed with it.
 
-use base64::{Engine, engine::general_purpose::STANDARD};
-use ring::{
+use aws_lc_rs::{
     digest::{Context, SHA256},
     rand::SystemRandom,
     signature::{Ed25519KeyPair, KeyPair},
 };
+use base64::{Engine, engine::general_purpose::STANDARD};
 use std::{
     error::Error,
     fs::{self, File, OpenOptions},
@@ -304,8 +304,18 @@ fn read_private_key(key_path: &Path) -> Result<Ed25519KeyPair, Box<dyn Error>> {
     let pkcs8 = STANDARD
         .decode(text.trim())
         .map_err(|_| format!("{} is not a key written by release-key", key_path.display()))?;
-    Ok(Ed25519KeyPair::from_pkcs8(&pkcs8)
-        .map_err(|_| format!("{} is not an Ed25519 key", key_path.display()))?)
+    let key_pair = Ed25519KeyPair::from_pkcs8(&pkcs8)
+        .map_err(|_| format!("{} is not an Ed25519 key", key_path.display()))?;
+    // aws-lc-rs also reads PKCS#8 v1, what `openssl genpkey` writes. A key file holds the
+    // v2 document (RFC 5958, with the public key) that `release-key` wrote, which encodes
+    // back to the same bytes.
+    let written_by_release_key = key_pair
+        .to_pkcs8()
+        .is_ok_and(|encoded| encoded.as_ref() == pkcs8.as_slice());
+    if !written_by_release_key {
+        return Err(format!("{} is not a key written by release-key", key_path.display()).into());
+    }
+    Ok(key_pair)
 }
 
 /// Refuses a key path inside the repository, where it could end up committed.
@@ -356,7 +366,7 @@ fn gh_release(args: &[&str]) -> Result<Vec<u8>, Box<dyn Error>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ring::signature::{ED25519, UnparsedPublicKey};
+    use aws_lc_rs::signature::{ED25519, UnparsedPublicKey};
 
     /// RFC 8032, section 7.1, test 1: secret seed, public key and the signature of the
     /// empty message.
@@ -366,7 +376,7 @@ mod tests {
     const RFC_8032_EMPTY_MESSAGE_SIGNATURE_BASE64: &str =
         "5VZDAMNgrHKQhuLMgG6CioSHfx645dl02HPgZSJJAVVfuIIVkKM7rMYeOXAc+bRr0lv18FlbviRlUUFDjnoQCw==";
     /// The RFC 8032 key as a PKCS#8 v2 document (RFC 5958 with the public key), in base64:
-    /// the format a key file written by `release-key` holds. Built with Python, not ring.
+    /// the format a key file written by `release-key` holds. Built with Python, not aws-lc-rs.
     const RFC_8032_KEY_FILE_BASE64: &str = "MFECAQEwBQYDK2VwBCIEIJ1hsZ3v/VpguoRK9JLsLMREScVpezJpGXA7rAMcrn9ggSEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=";
     /// The same seed as a PKCS#8 v1 document (what `openssl genpkey` writes): real key
     /// material that `release-key` did not write.
@@ -946,5 +956,281 @@ mod tests {
             assert!(message.starts_with("usage:"), "{arguments:?}: {message}");
         }
         assert_never_created(&key_path);
+    }
+
+    /// RFC 8032, section 7.1, test 2: a public key that is not the one of the test 1 seed.
+    const RFC_8032_TEST_2_PUBLIC_KEY_HEX: &str =
+        "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c";
+    /// `SEQUENCE { INTEGER 1, SEQUENCE { OID 1.3.101.112 } }`: the version of a PKCS#8 v2
+    /// document and the Ed25519 algorithm (RFC 5958, RFC 8410).
+    const VERSION_2_ED25519_ALGORITHM_DER: [u8; 10] =
+        [0x02, 0x01, 0x01, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70];
+
+    fn hex_bytes(hex: &str) -> Vec<u8> {
+        (0..hex.len())
+            .step_by(2)
+            .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
+            .collect()
+    }
+
+    /// A DER element with a one-byte length, enough for every part of these keys.
+    fn der_element(tag: u8, contents: &[u8]) -> Vec<u8> {
+        assert!(contents.len() < 0x80, "short-form length only");
+        [&[tag, contents.len() as u8][..], contents].concat()
+    }
+
+    /// `[1] IMPLICIT BIT STRING` with no unused bits: the public key field of RFC 5958.
+    fn public_key_field(public_key: &[u8]) -> Vec<u8> {
+        der_element(0x81, &[&[0x00][..], public_key].concat())
+    }
+
+    /// `CurvePrivateKey` of RFC 8410: the seed in an OCTET STRING, itself in the
+    /// `privateKey` OCTET STRING.
+    fn private_key_field(seed: &[u8]) -> Vec<u8> {
+        der_element(0x04, &der_element(0x04, seed))
+    }
+
+    /// A key document assembled from `fields` inside the outer SEQUENCE.
+    fn key_document(fields: &[&[u8]]) -> Vec<u8> {
+        der_element(0x30, &fields.concat())
+    }
+
+    /// Fails the test unless reading `contents` as a key file fails with an error that
+    /// names the file and shows none of its text.
+    fn assert_key_file_refused(scratch: &ScratchDir, case: &str, contents: &str) {
+        let key_path = scratch.0.join(format!("key-{}", next_unique_number()));
+        fs::write(&key_path, contents).unwrap();
+
+        let message = match read_private_key(&key_path) {
+            Ok(_) => panic!("{case}: accepted as a release key"),
+            Err(error) => error.to_string(),
+        };
+
+        assert!(
+            message.contains(&key_path.display().to_string()),
+            "{case}: the error does not name the file: {message}"
+        );
+        let shown_fragment: String = contents.trim().chars().take(12).collect();
+        if shown_fragment.len() >= 8 {
+            assert!(
+                !message.contains(&shown_fragment),
+                "{case}: the error shows the file's contents: {message}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_hand_built_key_document_is_the_release_key_file_fixture() {
+        // Guards the builder used below: assembled from its RFC parts, the RFC 8032 key is
+        // byte for byte the fixture made with Python.
+        let seed = hex_bytes(RFC_8032_SEED_HEX);
+        let public_key = STANDARD.decode(RFC_8032_PUBLIC_KEY_BASE64).unwrap();
+
+        let document = key_document(&[
+            &VERSION_2_ED25519_ALGORITHM_DER,
+            &private_key_field(&seed),
+            &public_key_field(&public_key),
+        ]);
+
+        assert_eq!(STANDARD.encode(document), RFC_8032_KEY_FILE_BASE64);
+    }
+
+    #[test]
+    fn a_pkcs8_document_other_than_the_one_release_key_writes_is_refused_without_showing_it() {
+        let scratch = ScratchDir::new("pkcs8-variants");
+        let seed = hex_bytes(RFC_8032_SEED_HEX);
+        let public_key = STANDARD.decode(RFC_8032_PUBLIC_KEY_BASE64).unwrap();
+        let private_key = private_key_field(&seed);
+        let matching_public_key = public_key_field(&public_key);
+        // PKCS#9 friendlyName "te": an attribute RFC 5958 allows before the public key.
+        let attributes = der_element(
+            0xa0,
+            &der_element(
+                0x30,
+                &[
+                    der_element(
+                        0x06,
+                        &[0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x09, 0x14],
+                    ),
+                    der_element(0x31, &der_element(0x1e, &[0x00, 0x74, 0x00, 0x65])),
+                ]
+                .concat(),
+            ),
+        );
+        let genuine_document = key_document(&[
+            &VERSION_2_ED25519_ALGORITHM_DER,
+            &private_key,
+            &matching_public_key,
+        ]);
+        let genuine_contents = genuine_document[2..].to_vec();
+
+        let cases: Vec<(&str, Vec<u8>)> = vec![
+            (
+                "public key of another seed",
+                key_document(&[
+                    &VERSION_2_ED25519_ALGORITHM_DER,
+                    &private_key,
+                    &public_key_field(&hex_bytes(RFC_8032_TEST_2_PUBLIC_KEY_HEX)),
+                ]),
+            ),
+            (
+                "attributes before the public key",
+                key_document(&[
+                    &VERSION_2_ED25519_ALGORITHM_DER,
+                    &private_key,
+                    &attributes,
+                    &matching_public_key,
+                ]),
+            ),
+            (
+                "empty attributes before the public key",
+                key_document(&[
+                    &VERSION_2_ED25519_ALGORITHM_DER,
+                    &private_key,
+                    &[0xa0, 0x00],
+                    &matching_public_key,
+                ]),
+            ),
+            (
+                "public key in the [1] EXPLICIT form of ring 0.16",
+                key_document(&[
+                    &VERSION_2_ED25519_ALGORITHM_DER,
+                    &private_key,
+                    &der_element(
+                        0xa1,
+                        &der_element(0x03, &[&[0x00][..], &public_key].concat()),
+                    ),
+                ]),
+            ),
+            (
+                "public key without the unused-bits byte",
+                key_document(&[
+                    &VERSION_2_ED25519_ALGORITHM_DER,
+                    &private_key,
+                    &der_element(0x81, &public_key),
+                ]),
+            ),
+            (
+                "version 1 with a public key",
+                key_document(&[
+                    &[0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70],
+                    &private_key,
+                    &matching_public_key,
+                ]),
+            ),
+            (
+                "version 3",
+                key_document(&[
+                    &[0x02, 0x01, 0x02, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70],
+                    &private_key,
+                    &matching_public_key,
+                ]),
+            ),
+            (
+                "NULL algorithm parameters",
+                key_document(&[
+                    &[
+                        0x02, 0x01, 0x01, 0x30, 0x07, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x05, 0x00,
+                    ],
+                    &private_key,
+                    &matching_public_key,
+                ]),
+            ),
+            (
+                "seed in a single OCTET STRING",
+                key_document(&[
+                    &VERSION_2_ED25519_ALGORITHM_DER,
+                    &der_element(0x04, &seed),
+                    &matching_public_key,
+                ]),
+            ),
+            (
+                "a field after the public key",
+                key_document(&[
+                    &VERSION_2_ED25519_ALGORITHM_DER,
+                    &private_key,
+                    &matching_public_key,
+                    &[0x05, 0x00],
+                ]),
+            ),
+            (
+                "a byte after the document",
+                [genuine_document.as_slice(), &[0x00]].concat(),
+            ),
+            (
+                "the document twice",
+                [genuine_document.as_slice(), &genuine_document].concat(),
+            ),
+            (
+                "long-form length of the outer SEQUENCE",
+                [
+                    &[0x30, 0x81, genuine_contents.len() as u8][..],
+                    &genuine_contents,
+                ]
+                .concat(),
+            ),
+        ];
+
+        for (case, document) in cases {
+            assert_ne!(document, genuine_document, "{case}");
+            assert_key_file_refused(&scratch, case, &format!("{}\n", STANDARD.encode(document)));
+        }
+    }
+
+    #[test]
+    fn every_truncation_of_a_release_key_file_is_refused() {
+        let scratch = ScratchDir::new("truncated");
+        let document = STANDARD.decode(RFC_8032_KEY_FILE_BASE64).unwrap();
+
+        for length_bytes in 0..document.len() {
+            assert_key_file_refused(
+                &scratch,
+                &format!("first {length_bytes} of {} bytes", document.len()),
+                &format!("{}\n", STANDARD.encode(&document[..length_bytes])),
+            );
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_generated_key_file_has_the_release_key_layout_and_signs_like_the_key_it_prints() {
+        let scratch = ScratchDir::new("generated-layout");
+        let key_path = scratch.0.join("release.key");
+        main(&["release-key".to_owned(), key_path.display().to_string()]).unwrap();
+
+        let document = STANDARD
+            .decode(fs::read_to_string(&key_path).unwrap().trim_end())
+            .unwrap();
+        // RFC 5958 v2 with the RFC 8410 seed, laid out as ring 0.17 wrote it: header,
+        // 32-byte seed, `[1]` BIT STRING header, 32-byte public key.
+        assert_eq!(document.len(), 83, "{document:02x?}");
+        assert_eq!(
+            document[..16],
+            [
+                0x30, 0x51, 0x02, 0x01, 0x01, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22,
+                0x04, 0x20,
+            ]
+        );
+        assert_eq!(document[48..51], [0x81, 0x21, 0x00]);
+
+        let key_pair = read_private_key(&key_path).unwrap();
+        let printed_public_key = public_key(&read_private_key(&key_path).unwrap());
+        assert_eq!(printed_public_key, STANDARD.encode(&document[51..]));
+        let manifest = "EmuSync release v2.2.0\n";
+        let signature = sign(&key_pair, manifest);
+        assert_eq!(
+            signature,
+            sign(&read_private_key(&key_path).unwrap(), manifest),
+            "Ed25519 signs deterministically: the key read again signs the same"
+        );
+        let printed_public_key = STANDARD.decode(printed_public_key).unwrap();
+        let verifier = UnparsedPublicKey::new(&ED25519, &printed_public_key);
+        let signature = STANDARD.decode(signature.trim_end()).unwrap();
+        assert!(verifier.verify(manifest.as_bytes(), &signature).is_ok());
+        assert!(
+            verifier
+                .verify(b"EmuSync release v2.2.1\n", &signature)
+                .is_err()
+        );
     }
 }

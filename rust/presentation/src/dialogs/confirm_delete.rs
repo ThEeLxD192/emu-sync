@@ -41,7 +41,7 @@ pub fn render_confirm_delete_dialog(
                     t.delete_entry_title,
                     &[("name", &entry_name)],
                 ))
-                .font(bold(15.0))
+                .font(bold(16.0))
                 .color(ON_BACKGROUND),
             );
             ui.add_space(8.0);
@@ -49,11 +49,11 @@ pub fn render_confirm_delete_dialog(
             if steam_registered {
                 detail.push_str(t.delete_entry_steam);
             }
-            ui.label(RichText::new(detail).size(12.0).color(ON_SURFACE));
+            ui.label(RichText::new(detail).size(13.0).color(ON_SURFACE));
             ui.add_space(4.0);
             ui.label(
                 RichText::new(t.delete_entry_kept)
-                    .size(12.0)
+                    .size(13.0)
                     .color(ON_SURFACE_DIM),
             );
             ui.add_space(20.0);
@@ -65,7 +65,7 @@ pub fn render_confirm_delete_dialog(
                     let delete = Pill {
                         text: t.delete,
                         text_color: Color32::WHITE,
-                        font: bold(13.0),
+                        font: bold(14.0),
                         fill: ERROR,
                         padding: vec2(16.0, 8.0),
                         min_height: 36.0,
@@ -79,7 +79,7 @@ pub fn render_confirm_delete_dialog(
                     let cancel = Pill {
                         text: t.cancel,
                         text_color: ON_SURFACE,
-                        font: FontId::proportional(13.0),
+                        font: FontId::proportional(14.0),
                         fill: Color32::TRANSPARENT,
                         stroke: Stroke::new(1.0, DIVIDER),
                         padding: vec2(16.0, 8.0),

@@ -129,10 +129,10 @@ pub fn render_game_grid(
 fn empty_state(ui: &mut Ui, title: &str, detail: Option<&str>) {
     ui.centered_and_justified(|ui| {
         ui.vertical_centered(|ui| {
-            ui.label(RichText::new(title).size(15.0).color(ON_SURFACE_DIM));
+            ui.label(RichText::new(title).size(16.0).color(ON_SURFACE_DIM));
             if let Some(detail) = detail {
                 ui.add_space(4.0);
-                ui.label(RichText::new(detail).size(12.0).color(ON_SURFACE_DIM));
+                ui.label(RichText::new(detail).size(13.0).color(ON_SURFACE_DIM));
             }
         });
     });
@@ -178,7 +178,7 @@ fn render_game_card(
 
     if let Some(texture) = texture {
         // ContentScale.Fit: keep the aspect ratio inside the cover slot.
-        let size = texture.size_vec2();
+        let size = texture.resolution_vec2();
         let scale = (cover_rect.width() / size.x).min(cover_rect.height() / size.y.max(1.0));
         let image_rect = Rect::from_center_size(cover_rect.center(), size * scale);
         ui.painter().image(
@@ -202,7 +202,7 @@ fn render_game_card(
 
     // Title: centered, up to two lines with an ellipsis.
     let title = item.effective_title();
-    let mut job = LayoutJob::simple(title, bold(13.0), ON_BACKGROUND, inner.width() - 8.0);
+    let mut job = LayoutJob::simple(title, bold(14.0), ON_BACKGROUND, inner.width() - 8.0);
     job.wrap.max_rows = 2;
     job.halign = Align::Center;
     let galley = ui.painter().layout_job(job);

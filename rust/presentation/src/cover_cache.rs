@@ -313,7 +313,7 @@ fn decode_jobs(queue: &Queue, results: &Sender<Decoded>, ctx: &Context) {
 }
 
 fn texture_size(texture: &TextureHandle) -> usize {
-    let [width, height] = texture.size();
+    let [width, height] = texture.resolution();
     width * height * 4
 }
 

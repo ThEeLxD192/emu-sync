@@ -1,6 +1,10 @@
 use crate::TransferProgress;
 use reqwest::{Client, StatusCode, Url};
-use std::{fmt, io, path::Path};
+use std::{
+    fmt, io,
+    path::Path,
+    time::{Duration, SystemTime, UNIX_EPOCH},
+};
 use tokio::io::AsyncWriteExt;
 use tokio_util::sync::CancellationToken;
 
@@ -173,16 +177,8 @@ impl DriveDownload {
                 temp.close()?;
                 return Err(DownloadError::Cancelled);
             }
-            if let Some(nanos) = modified {
-                let seconds = i64::try_from(nanos.div_euclid(1_000_000_000));
-                let fraction = u32::try_from(nanos.rem_euclid(1_000_000_000));
-                if let (Ok(seconds), Ok(fraction)) = (seconds, fraction) {
-                    let _ = filetime::set_file_handle_times(
-                        &file,
-                        None,
-                        Some(filetime::FileTime::from_unix_time(seconds, fraction)),
-                    );
-                }
+            if let Some(modified) = modified.and_then(system_time_from_unix_nanos) {
+                let _ = file.set_times(std::fs::FileTimes::new().set_modified(modified));
             }
             drop(file);
             temp.persist(&destination)
@@ -191,5 +187,20 @@ impl DriveDownload {
         })
         .await
         .map_err(|_| DownloadError::Worker)?
+    }
+}
+
+/// `nanos` since the Unix epoch as a `SystemTime`, or `None` when the platform cannot
+/// represent it.
+fn system_time_from_unix_nanos(nanos: i128) -> Option<SystemTime> {
+    let magnitude = nanos.unsigned_abs();
+    let offset = Duration::new(
+        u64::try_from(magnitude / 1_000_000_000).ok()?,
+        u32::try_from(magnitude % 1_000_000_000).ok()?,
+    );
+    if nanos >= 0 {
+        UNIX_EPOCH.checked_add(offset)
+    } else {
+        UNIX_EPOCH.checked_sub(offset)
     }
 }

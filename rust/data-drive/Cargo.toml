@@ -10,7 +10,7 @@ workspace = true
 
 [dependencies]
 emusync-domain.workspace = true
-reqwest = { workspace = true, features = ["json", "stream"] }
+reqwest = { workspace = true, features = ["form", "json", "query", "stream"] }
 serde.workspace = true
 serde_json.workspace = true
 base64.workspace = true
@@ -21,12 +21,15 @@ time = { workspace = true, features = ["parsing"] }
 tokio = { workspace = true, features = ["fs", "time", "net", "io-util", "macros", "sync"] }
 tokio-util = { workspace = true, features = ["io", "rt"] }
 tempfile.workspace = true
-filetime.workspace = true
 bytes.workspace = true
 futures-util.workspace = true
+rustls-pki-types.workspace = true
+rustls-webpki.workspace = true
+webpki-root-certs.workspace = true
+webpki-roots.workspace = true
 
 [dev-dependencies]
+rustls.workspace = true
 tokio = { workspace = true, features = ["macros", "rt-multi-thread", "test-util"] }
 emusync-data-local.workspace = true
-rustls.workspace = true
 socket2.workspace = true

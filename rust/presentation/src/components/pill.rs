@@ -8,7 +8,7 @@ use egui::{
 };
 use std::sync::Arc;
 
-pub(crate) const LABEL_SIZE: f32 = 11.0;
+pub(crate) const LABEL_SIZE: f32 = 12.0;
 const ICON_SIZE: f32 = 16.0;
 const CHIP_PADDING: Vec2 = Vec2::new(10.0, 6.0);
 /// Space between the icon and the text.

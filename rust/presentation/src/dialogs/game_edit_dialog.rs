@@ -67,12 +67,12 @@ pub fn render_game_edit_dialog(
                     ui.add_space(4.0);
                     ui.label(
                         RichText::new(game.effective_title())
-                            .font(bold(15.0))
+                            .font(bold(16.0))
                             .color(PRIMARY),
                     );
                     ui.label(
                         RichText::new(t.edit_game_subtitle)
-                            .size(12.0)
+                            .size(13.0)
                             .color(ON_SURFACE_DIM),
                     );
                     ui.add_space(18.0);
@@ -92,7 +92,7 @@ pub fn render_game_edit_dialog(
                     );
                     if let Some(error) = form.error_message {
                         ui.add_space(8.0);
-                        ui.label(RichText::new(error.message(t)).size(12.0).color(ERROR));
+                        ui.label(RichText::new(error.message(t)).size(13.0).color(ERROR));
                     }
                 });
 
@@ -134,7 +134,7 @@ fn notice_banner(ui: &mut Ui, notice: &str) {
                 paint_glyph(ui, rect.center(), glyph::CLOUD_DOWNLOAD, 24.0, PRIMARY);
                 ui.add_space(10.0);
                 ui.add(
-                    egui::Label::new(RichText::new(notice).size(12.0).color(ON_BACKGROUND)).wrap(),
+                    egui::Label::new(RichText::new(notice).size(13.0).color(ON_BACKGROUND)).wrap(),
                 );
             });
         });
@@ -142,7 +142,7 @@ fn notice_banner(ui: &mut Ui, notice: &str) {
 }
 
 fn section_title(ui: &mut Ui, text: &str) {
-    ui.label(RichText::new(text).font(bold(13.0)).color(ON_SURFACE));
+    ui.label(RichText::new(text).font(bold(14.0)).color(ON_SURFACE));
 }
 
 fn title_fields(ui: &mut Ui, form: &mut GameEditFormState, game: &GameItem) {
@@ -183,7 +183,7 @@ fn small_text_button(ui: &mut Ui, text: &str, color: Color32) -> bool {
     crate::components::pill::Pill {
         text,
         text_color: color,
-        font: FontId::proportional(12.0),
+        font: FontId::proportional(13.0),
         fill: Color32::TRANSPARENT,
         padding: vec2(8.0, 4.0),
         corner_radius: 14,
@@ -235,13 +235,13 @@ fn cover_art(
                     .corner_radius(6)
                     .inner_margin(Margin::symmetric(8, 2))
                     .show(ui, |ui| {
-                        ui.label(RichText::new(text).size(12.0).color(color));
+                        ui.label(RichText::new(text).size(13.0).color(color));
                     });
             });
         },
     );
     ui.add_space(4.0);
-    ui.label(RichText::new(t.cover_hint).size(12.0).color(ON_SURFACE_DIM));
+    ui.label(RichText::new(t.cover_hint).size(13.0).color(ON_SURFACE_DIM));
     ui.add_space(12.0);
 
     ui.horizontal(|ui| {
@@ -257,7 +257,7 @@ fn cover_art(
                 } else {
                     t.detected_image_file
                 })
-                .size(12.0)
+                .size(13.0)
                 .color(ON_SURFACE_DIM),
             );
             let placeholder = detected
@@ -281,7 +281,7 @@ fn cover_art(
                 } else {
                     t.select_cover_hint
                 })
-                .size(12.0)
+                .size(13.0)
                 .color(ON_SURFACE_DIM.gamma_multiply(0.75)),
             );
             ui.horizontal(|ui| {
@@ -314,7 +314,7 @@ fn paint_cover_preview(ui: &mut Ui, rect: Rect, path: Option<&str>, cover_cache:
     let texture = path.and_then(|p| cover_cache.get_or_load(ui.ctx(), p));
     if let Some(texture) = texture {
         let area = rect.shrink(4.0);
-        let size = texture.size_vec2();
+        let size = texture.resolution_vec2();
         let scale = (area.width() / size.x).min(area.height() / size.y.max(1.0));
         ui.painter().image(
             texture.id(),
@@ -329,7 +329,7 @@ fn paint_cover_preview(ui: &mut Ui, rect: Rect, path: Option<&str>, cover_cache:
             rect.center() + vec2(0.0, 24.0),
             egui::Align2::CENTER_CENTER,
             tr(ui.ctx()).no_cover_found,
-            FontId::proportional(12.0),
+            FontId::proportional(13.0),
             ON_SURFACE_DIM.gamma_multiply(0.6),
         );
     }
@@ -361,7 +361,7 @@ fn save_fields(
     } else {
         t.native_game_paths_hint
     };
-    ui.add(egui::Label::new(RichText::new(description).size(12.0).color(ON_SURFACE_DIM)).wrap());
+    ui.add(egui::Label::new(RichText::new(description).size(13.0).color(ON_SURFACE_DIM)).wrap());
     ui.add_space(10.0);
 
     if restoring {
@@ -406,7 +406,7 @@ fn restore_fields(
     ui.horizontal(|ui| {
         ui.add_space(8.0);
         ui.add(
-            egui::Label::new(RichText::new(explanation).size(12.0).color(ON_SURFACE_DIM)).wrap(),
+            egui::Label::new(RichText::new(explanation).size(13.0).color(ON_SURFACE_DIM)).wrap(),
         );
     });
     ui.add_space(8.0);
@@ -426,7 +426,7 @@ fn restore_fields(
         ui.add_space(6.0);
         ui.label(
             RichText::new(t.select_destination_first)
-                .size(12.0)
+                .size(13.0)
                 .color(ERROR),
         );
     }
@@ -436,7 +436,7 @@ fn restore_fields(
             ui.add_space(8.0);
             ui.label(
                 RichText::new(format!("• {name}"))
-                    .size(12.0)
+                    .size(13.0)
                     .color(ON_SURFACE_DIM),
             );
         });

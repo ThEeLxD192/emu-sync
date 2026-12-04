@@ -165,6 +165,19 @@ fn open_folder_keeps_the_dialog_open() {
 }
 
 #[test]
+fn open_log_asks_for_the_log_and_keeps_the_dialog_open() {
+    let ctx = Context::default();
+    let mut app = app_with_credentials("id", "sec", None);
+    app.open_drive_setup();
+    app.take_actions();
+
+    click_button(&ctx, &mut app, "Open Log");
+
+    assert_eq!(app.take_actions(), vec![UiAction::OpenLog]);
+    assert!(matches!(app.active_dialog(), ActiveDialog::DriveSetup(_)));
+}
+
+#[test]
 fn open_drive_dialog_debug_never_shows_the_secret() {
     let mut app = app_with_credentials("id", "GOCSPX-x", Some("1//refresh"));
     app.open_drive_setup();

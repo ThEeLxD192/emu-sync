@@ -33,7 +33,7 @@ winresource.workspace = true
 
 [dev-dependencies]
 base64.workspace = true
-ring.workspace = true
+aws-lc-rs.workspace = true
 tokio = { workspace = true, features = ["macros", "rt-multi-thread", "time"] }
 reqwest.workspace = true
 tempfile.workspace = true

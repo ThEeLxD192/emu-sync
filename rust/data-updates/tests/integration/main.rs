@@ -16,4 +16,7 @@ mod github_source_tests;
 mod release_client_tests;
 mod release_manifest_tests;
 mod release_tls_redirect_tests;
+mod release_tls_trust_tests;
+mod signature_forgery_tests;
 mod signed_download_tests;
+mod verified_download_sha256_tests;

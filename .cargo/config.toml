@@ -5,3 +5,8 @@ xtask = "run --locked --package xtask --"
 # Redistributable. Linux builds are unaffected.
 [target.x86_64-pc-windows-msvc]
 rustflags = ["-C", "target-feature=+crt-static"]
+
+# aws-lc-sys links a system AWS-LC when it finds one; build it from source instead, so the
+# binary links it statically and runs on machines without it.
+[env]
+AWS_LC_SYS_USE_SYSTEM = "0"

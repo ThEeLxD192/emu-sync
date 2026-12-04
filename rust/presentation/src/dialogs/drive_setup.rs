@@ -87,6 +87,7 @@ pub struct DriveSetupEvents<'a> {
     pub on_save_connect: &'a mut dyn FnMut(String, String),
     pub on_unlink: &'a mut dyn FnMut(),
     pub on_open_config: &'a mut dyn FnMut(),
+    pub on_open_log: &'a mut dyn FnMut(),
     pub on_close: &'a mut dyn FnMut(),
 }
 
@@ -143,11 +144,11 @@ pub fn render_drive_setup_dialog(
             }
             if let Some(error) = state.error {
                 ui.add_space(8.0);
-                ui.label(RichText::new(error.message(t)).size(12.0).color(ERROR));
+                ui.label(RichText::new(error.message(t)).size(13.0).color(ERROR));
             }
             ui.add_space(16.0);
 
-            config_location(ui, config_path, events.on_open_config);
+            config_location(ui, config_path, events.on_open_config, events.on_open_log);
             ui.add_space(24.0);
             actions(ui, state, &mut events);
         });
@@ -178,7 +179,7 @@ fn header(ui: &mut Ui, is_linked: bool) {
             } else {
                 (t.drive_setup_subtitle, ON_SURFACE_DIM)
             };
-            ui.label(RichText::new(status).size(12.0).color(color));
+            ui.label(RichText::new(status).size(13.0).color(color));
         });
     });
 }
@@ -197,7 +198,7 @@ fn info_banner(ui: &mut Ui) {
                 ui.add(
                     Label::new(
                         RichText::new(crate::i18n::tr(ui.ctx()).drive_setup_info)
-                            .size(12.0)
+                            .size(13.0)
                             .color(ON_SURFACE_DIM),
                     )
                     .wrap(),
@@ -206,7 +207,12 @@ fn info_banner(ui: &mut Ui) {
         });
 }
 
-fn config_location(ui: &mut Ui, config_path: &str, on_open_config: &mut dyn FnMut()) {
+fn config_location(
+    ui: &mut Ui,
+    config_path: &str,
+    on_open_config: &mut dyn FnMut(),
+    on_open_log: &mut dyn FnMut(),
+) {
     Frame::new()
         .fill(BACKGROUND)
         .stroke(Stroke::new(1.0, DIVIDER))
@@ -215,9 +221,10 @@ fn config_location(ui: &mut Ui, config_path: &str, on_open_config: &mut dyn FnMu
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
-                let open = Pill {
-                    icon: Some((glyph::FOLDER_OPEN, PRIMARY)),
-                    text: crate::i18n::tr(ui.ctx()).open_folder,
+                let t = crate::i18n::tr(ui.ctx());
+                let location_pill = |icon, text| Pill {
+                    icon: Some((icon, PRIMARY)),
+                    text,
                     text_color: PRIMARY,
                     fill: Color32::TRANSPARENT,
                     stroke: Stroke::new(1.0, DIVIDER),
@@ -227,20 +234,27 @@ fn config_location(ui: &mut Ui, config_path: &str, on_open_config: &mut dyn FnMu
                     ..Pill::default()
                 };
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if open.show(ui).clicked() {
+                    if location_pill(glyph::FOLDER_OPEN, t.open_folder)
+                        .show(ui)
+                        .clicked()
+                    {
                         on_open_config();
+                    }
+                    ui.add_space(8.0);
+                    if location_pill(glyph::LOG, t.open_log).show(ui).clicked() {
+                        on_open_log();
                     }
                     ui.add_space(8.0);
                     ui.with_layout(Layout::top_down(Align::Min), |ui| {
                         ui.label(
                             RichText::new(crate::i18n::tr(ui.ctx()).config_location)
-                                .size(12.0)
+                                .size(13.0)
                                 .color(ON_SURFACE_DIM),
                         );
                         ui.add(
                             Label::new(
                                 RichText::new(config_path)
-                                    .font(FontId::monospace(12.0))
+                                    .font(FontId::monospace(13.0))
                                     .color(ON_SURFACE),
                             )
                             .truncate(),
@@ -263,7 +277,7 @@ fn actions(ui: &mut Ui, state: &mut DriveSetupDialogState, events: &mut DriveSet
                     icon: Some((glyph::LINK_OFF, ERROR)),
                     text: t.unlink_account,
                     text_color: ERROR,
-                    font: FontId::proportional(13.0),
+                    font: FontId::proportional(14.0),
                     fill: Color32::TRANSPARENT,
                     padding: vec2(12.0, 0.0),
                     min_height: 40.0,
@@ -281,7 +295,7 @@ fn actions(ui: &mut Ui, state: &mut DriveSetupDialogState, events: &mut DriveSet
                     icon: Some((glyph::CLOUD_SYNC, Color32::WHITE)),
                     text: t.save_and_connect,
                     text_color: Color32::WHITE,
-                    font: FontId::proportional(13.0),
+                    font: FontId::proportional(14.0),
                     fill: PRIMARY,
                     padding: vec2(20.0, 0.0),
                     min_height: 40.0,

@@ -68,7 +68,7 @@ pub fn render_update_dialog(
                     ui.add_space(16.0);
                     ui.label(
                         RichText::new(t.release_notes)
-                            .font(bold(12.0))
+                            .font(bold(13.0))
                             .color(ON_SURFACE),
                     );
                     ui.add_space(6.0);
@@ -82,7 +82,7 @@ pub fn render_update_dialog(
                                 ui.add(
                                     Label::new(
                                         RichText::new(&info.release_notes)
-                                            .size(12.0)
+                                            .size(13.0)
                                             .color(ON_SURFACE),
                                     )
                                     .wrap(),
@@ -95,7 +95,7 @@ pub fn render_update_dialog(
                             icon: Some((glyph::DOWNLOAD, Color32::WHITE)),
                             text: t.update_now,
                             text_color: Color32::WHITE,
-                            font: FontId::proportional(13.0),
+                            font: FontId::proportional(14.0),
                             fill: PRIMARY,
                             padding: vec2(20.0, 0.0),
                             min_height: 40.0,
@@ -113,7 +113,7 @@ pub fn render_update_dialog(
                 UpdateState::Downloading { progress, info } => {
                     ui.label(
                         RichText::new(t.downloading_update)
-                            .font(bold(15.0))
+                            .font(bold(16.0))
                             .color(ON_SURFACE),
                     );
                     ui.add_space(6.0);
@@ -122,7 +122,7 @@ pub fn render_update_dialog(
                             t.downloading_from_github,
                             &[("version", &info.version)],
                         ))
-                        .size(12.0)
+                        .size(13.0)
                         .color(ON_SURFACE_DIM),
                     );
                     ui.add_space(16.0);
@@ -131,7 +131,7 @@ pub fn render_update_dialog(
                     ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
                         ui.label(
                             RichText::new(format!("{}%", progress_percent(*progress)))
-                                .size(12.0)
+                                .size(13.0)
                                 .color(ON_SURFACE_DIM),
                         );
                     });
@@ -159,7 +159,7 @@ pub fn render_update_dialog(
                             } else {
                                 t.update_restart_hint
                             })
-                            .size(13.0)
+                            .size(14.0)
                             .color(ON_SURFACE),
                         )
                         .wrap(),
@@ -195,12 +195,12 @@ pub fn render_update_dialog(
                 UpdateState::Checking => {
                     ui.label(
                         RichText::new(t.checking_for_updates)
-                            .size(13.0)
+                            .size(14.0)
                             .color(PRIMARY),
                     );
                 }
                 UpdateState::Idle => {
-                    ui.label(RichText::new(t.up_to_date).size(13.0).color(ON_SURFACE));
+                    ui.label(RichText::new(t.up_to_date).size(14.0).color(ON_SURFACE));
                     ui.add_space(16.0);
                     button_row(ui, |ui| {
                         if primary_button(ui, t.close).clicked() {
@@ -257,16 +257,16 @@ fn icon_header(ui: &mut Ui, icon: &str, title: &str, subtitle: &str) {
         ui.add_space(12.0);
         ui.vertical(|ui| {
             ui.label(RichText::new(title).font(bold(20.0)).color(ON_SURFACE));
-            ui.label(RichText::new(subtitle).size(12.0).color(ON_SURFACE_DIM));
+            ui.label(RichText::new(subtitle).size(13.0).color(ON_SURFACE_DIM));
         });
     });
 }
 
 /// The error title, `message` and a close button, for a failed check or update.
 fn error_body(ui: &mut Ui, t: &crate::i18n::Texts, message: &str, on_close: &mut dyn FnMut()) {
-    ui.label(RichText::new(t.update_error).font(bold(15.0)).color(ERROR));
+    ui.label(RichText::new(t.update_error).font(bold(16.0)).color(ERROR));
     ui.add_space(8.0);
-    ui.add(Label::new(RichText::new(message).size(13.0).color(ON_SURFACE)).wrap());
+    ui.add(Label::new(RichText::new(message).size(14.0).color(ON_SURFACE)).wrap());
     ui.add_space(16.0);
     button_row(ui, |ui| {
         if primary_button(ui, t.close).clicked() {

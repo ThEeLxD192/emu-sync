@@ -4,6 +4,15 @@ use std::sync::{Arc, Mutex};
 use tempfile::tempdir;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
+/// A client that ignores any proxy set in the environment and reads no certificate store.
+fn direct_client() -> reqwest::Client {
+    reqwest::Client::builder()
+        .no_proxy()
+        .tls_certs_only(Vec::new())
+        .build()
+        .unwrap()
+}
+
 enum CancellationOutcome {
     Cancelled,
     Finished(Result<(), UpdateError>),
@@ -42,7 +51,7 @@ fn cancelled_queued_creation_cleans_temporary_file_without_orphaning() {
         });
 
         let staging_notify = Arc::new(tokio::sync::Notify::new());
-        let client = reqwest::Client::builder().no_proxy().build().unwrap();
+        let client = direct_client();
         let downloader =
             UpdateDownloader::new(client).with_staging_started_notify(staging_notify.clone());
 
@@ -170,7 +179,7 @@ async fn collision_and_symlinks_are_skipped_without_modifying_or_deleting_unacqu
         socket.shutdown().await.unwrap();
     });
 
-    let client = reqwest::Client::builder().no_proxy().build().unwrap();
+    let client = direct_client();
     let downloader = UpdateDownloader::new(client).with_candidate_provider(candidate_provider);
 
     downloader
@@ -244,7 +253,7 @@ async fn collision_and_symlinks_are_skipped_without_modifying_or_deleting_unacqu
         socket.shutdown().await.unwrap();
     });
 
-    let client = reqwest::Client::builder().no_proxy().build().unwrap();
+    let client = direct_client();
     let error_downloader =
         UpdateDownloader::new(client).with_candidate_provider(move |_, _| vec![u_clone.clone()]);
 
@@ -327,7 +336,7 @@ async fn staging_creation_io_error_does_not_fall_back_or_delete_unacquired_paths
 
     let progress = Arc::new(Mutex::new(Vec::new()));
     let progress_clone = progress.clone();
-    let client = reqwest::Client::builder().no_proxy().build().unwrap();
+    let client = direct_client();
     let downloader = UpdateDownloader::new(client).with_candidate_provider(candidate_provider);
     let result = downloader
         .download(

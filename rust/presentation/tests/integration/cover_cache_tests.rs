@@ -24,7 +24,7 @@ fn settle(cache: &mut CoverCache, ctx: &Context, path: &str) -> Option<[usize; 2
     let deadline = Instant::now() + Duration::from_secs(10);
     loop {
         if let Some(texture) = cache.get_or_load(ctx, path) {
-            return Some(texture.size());
+            return Some(texture.resolution());
         }
         if cache.pending_count() == 0 {
             return None;

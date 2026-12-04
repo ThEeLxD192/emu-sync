@@ -119,7 +119,12 @@ fn desktop_save_path_handles_pre_epoch_timestamps_normalization_and_rom_targets(
     fs::write(&retro, b"retro save").unwrap();
 
     // Set mtime to 15 seconds before UNIX_EPOCH: -15s = -15_000ms
-    filetime::set_file_mtime(&retro, filetime::FileTime::from_unix_time(-15, 0)).unwrap();
+    fs::set_times(
+        &retro,
+        fs::FileTimes::new()
+            .set_modified(std::time::UNIX_EPOCH - std::time::Duration::from_secs(15)),
+    )
+    .unwrap();
 
     let access = DesktopSaveAccess;
     let retro_str = retro.to_str().unwrap();

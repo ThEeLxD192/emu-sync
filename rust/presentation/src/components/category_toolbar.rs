@@ -51,7 +51,7 @@ pub(crate) fn render_category_toolbar(
         count: Pill {
             text: &games,
             text_color: PRIMARY,
-            font: FontId::proportional(12.0),
+            font: FontId::proportional(13.0),
             fill: PRIMARY_CONTAINER,
             padding: vec2(12.0, 4.0),
             corner_radius: 12,
@@ -125,7 +125,7 @@ fn open_emulator_pill(t: &'static Texts) -> Pill<'static> {
         icon: Some(OPEN_EMULATOR_ICON),
         text: t.open_emulator,
         text_color: PRIMARY,
-        font: FontId::proportional(13.0),
+        font: FontId::proportional(14.0),
         fill: Color32::TRANSPARENT,
         stroke: Stroke::new(1.0, DIVIDER),
         padding: vec2(16.0, 8.0),

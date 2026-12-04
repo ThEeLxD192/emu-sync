@@ -163,6 +163,7 @@ texts! {
     drive_setup_subtitle: "Configure cross-device save synchronization", "Configura la sincronización de partidas entre dispositivos";
     drive_setup_info: "Requires an OAuth 2.0 Client ID (Desktop App) from Google Cloud Console with the Google Drive API enabled.", "Necesita un Client ID de OAuth 2.0 (aplicación de escritorio) de Google Cloud Console con la API de Google Drive activada.";
     open_folder: "Open Folder", "Abrir carpeta";
+    open_log: "Open Log", "Abrir log";
     config_location: "Config Location:", "Ubicación de la configuración:";
     unlink_account: "Unlink Account", "Desconectar cuenta";
     save_and_connect: "Save & Connect", "Guardar y conectar";
@@ -254,6 +255,11 @@ texts! {
     msg_updates_portable: "This portable copy does not update itself. Download the latest portable ZIP from the project's releases and replace the folder.", "Esta copia portable no se actualiza sola. Descarga el ZIP portable más reciente de las versiones del proyecto y sustituye la carpeta.";
     msg_updates_disabled: "Updates are disabled in development builds. Set EMUSYNC_UPDATE_BASE_URL to a test release server.", "Las actualizaciones están desactivadas en las compilaciones de desarrollo. Define EMUSYNC_UPDATE_BASE_URL con un servidor de versiones de prueba.";
     msg_language_not_saved: "Could not save the language.", "No se pudo guardar el idioma.";
+    error_log_hint: "The log has the details: Drive → Open Log.", "El log tiene los detalles: Drive → Abrir log.";
+    msg_error_with_log_hint: "{message}\n\nThe log has the details: Drive → Open Log.", "{message}\n\nEl log tiene los detalles: Drive → Abrir log.";
+    msg_open_folder_failed: "Could not open the folder: {error}", "No se pudo abrir la carpeta: {error}";
+    msg_open_log_failed: "Could not open the log: {error}", "No se pudo abrir el log: {error}";
+    msg_log_unavailable: "There is no log: it could not be created when EmuSync started.", "No hay log: no se pudo crear al iniciar EmuSync.";
     msg_up_to_date: "EmuSync is up to date.", "EmuSync está al día.";
     msg_update_check_failed: "Could not check for updates: {detail}", "No se pudo comprobar si hay actualizaciones: {detail}";
     msg_update_destination_unavailable: "Failed to download update: could not prepare where to save it: {detail}", "No se pudo descargar la actualización: no se pudo preparar dónde guardarla: {detail}";

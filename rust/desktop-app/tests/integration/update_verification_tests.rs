@@ -9,6 +9,7 @@
 
 use crate::common;
 
+use aws_lc_rs::signature::Ed25519KeyPair;
 use base64::{Engine, engine::general_purpose::STANDARD};
 use common::{
     read_http_request_async,
@@ -23,7 +24,6 @@ use emusync_desktop_app::{
 };
 use emusync_domain::config::Language;
 use emusync_presentation::{actions::UiAction, dialogs::update_failure_message, i18n};
-use ring::signature::Ed25519KeyPair;
 use std::{
     process::Command,
     sync::{
@@ -533,7 +533,7 @@ async fn a_manual_check_of_a_newer_unsigned_release_says_it_could_not_check_neve
         assert_eq!(
             toasts(&seen),
             vec![
-                "Could not check for updates: Update verification failed: release v99.0.0 is not signed"
+                "Could not check for updates: Update verification failed: release v99.0.0 is not signed\n\nThe log has the details: Drive → Open Log."
             ],
             "{case}: {seen:?}"
         );
@@ -589,7 +589,7 @@ async fn a_manual_check_in_spanish_of_a_newer_unsigned_release_reports_it_in_spa
     assert_eq!(
         toasts(&seen),
         vec![
-            "No se pudo comprobar si hay actualizaciones: Update verification failed: release v99.0.0 is not signed"
+            "No se pudo comprobar si hay actualizaciones: Update verification failed: release v99.0.0 is not signed\n\nEl log tiene los detalles: Drive → Abrir log."
         ],
         "{seen:?}"
     );

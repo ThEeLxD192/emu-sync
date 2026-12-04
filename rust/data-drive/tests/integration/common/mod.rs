@@ -91,7 +91,10 @@ pub fn reply_extra(stream: &mut impl Write, status: &str, extra: &str, body: &st
 /// A client builder that ignores any proxy set in the environment, for the servers the
 /// tests start on this machine.
 pub fn direct_client_builder() -> reqwest::ClientBuilder {
-    reqwest::Client::builder().no_proxy()
+    // No roots of its own: production adds the bundled ones, and a test its own CA.
+    reqwest::Client::builder()
+        .no_proxy()
+        .tls_certs_only(Vec::new())
 }
 
 /// A client that ignores any proxy set in the environment.

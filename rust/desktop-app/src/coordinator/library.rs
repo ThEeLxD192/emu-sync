@@ -26,10 +26,9 @@ impl LibraryManager {
         let current = match self.config_manager.load() {
             Ok(c) => c,
             Err(e) => {
-                coordinator.send_toast(fill(
-                    coordinator.t().msg_config_load_failed,
-                    &[("error", &e)],
-                ));
+                coordinator.send_error_toast("library", |t| {
+                    fill(t.msg_config_load_failed, &[("error", &e)])
+                });
                 return;
             }
         };
@@ -57,10 +56,9 @@ impl LibraryManager {
                 coordinator.send_toast(coordinator.t().msg_category_added);
             }
             Err(err) => {
-                coordinator.send_toast(fill(
-                    coordinator.t().msg_category_add_failed,
-                    &[("error", &err)],
-                ));
+                coordinator.send_error_toast("library", |t| {
+                    fill(t.msg_category_add_failed, &[("error", &err)])
+                });
             }
         }
     }
@@ -70,10 +68,9 @@ impl LibraryManager {
         let config = match coordinator.config_manager.load() {
             Ok(c) => c,
             Err(e) => {
-                coordinator.send_toast(fill(
-                    coordinator.t().msg_config_load_failed,
-                    &[("error", &e)],
-                ));
+                coordinator.send_error_toast("library", |t| {
+                    fill(t.msg_config_load_failed, &[("error", &e)])
+                });
                 coordinator.release_admission();
                 return;
             }
@@ -117,8 +114,16 @@ impl LibraryManager {
             });
             match res {
                 Ok(updated) => {
-                    if normalized_new.common().steam_app_id.is_some() {
-                        let _ = coordinator.platform.steam.register(&normalized_new);
+                    if normalized_new.common().steam_app_id.is_some()
+                        && let Err(err) = coordinator.platform.steam.register(&normalized_new)
+                    {
+                        coordinator.log.error(
+                            "steam",
+                            format_args!(
+                                "could not update the Steam shortcut of '{}': {err}",
+                                normalized_new.common().name
+                            ),
+                        );
                     }
                     let _ = coordinator
                         .platform
@@ -127,10 +132,9 @@ impl LibraryManager {
                     coordinator.send_toast(coordinator.t().msg_category_updated);
                 }
                 Err(err) => {
-                    coordinator.send_toast(fill(
-                        coordinator.t().msg_category_update_failed,
-                        &[("error", &err)],
-                    ));
+                    coordinator.send_error_toast("library", |t| {
+                        fill(t.msg_category_update_failed, &[("error", &err)])
+                    });
                 }
             }
             coordinator.release_admission();
@@ -164,9 +168,9 @@ impl LibraryManager {
         let built = match coordinator.build_orchestrator(&config) {
             Ok(b) => b,
             Err(e) => {
-                coordinator.send_event(AppEvent::StatusChanged(AppStatus::Error {
-                    message: fill(coordinator.t().msg_migration_failed, &[("error", &e)]),
-                }));
+                coordinator.send_error_status("library", |t| {
+                    fill(t.msg_migration_failed, &[("error", &e)])
+                });
                 coordinator.release_admission();
                 return;
             }
@@ -183,9 +187,7 @@ impl LibraryManager {
 
         if let Some(err) = transfer_err {
             coordinator.record_transfer_error(err);
-            coordinator.send_event(AppEvent::StatusChanged(AppStatus::Error {
-                message: coordinator.t().msg_migration_failed_transfer.into(),
-            }));
+            coordinator.send_error_status("library", |t| t.msg_migration_failed_transfer.into());
             coordinator.release_admission();
             return;
         }
@@ -200,8 +202,16 @@ impl LibraryManager {
                     cfg
                 }) {
                     Ok(updated) => {
-                        if normalized_new.common().steam_app_id.is_some() {
-                            let _ = coordinator.platform.steam.register(&normalized_new);
+                        if normalized_new.common().steam_app_id.is_some()
+                            && let Err(err) = coordinator.platform.steam.register(&normalized_new)
+                        {
+                            coordinator.log.error(
+                                "steam",
+                                format_args!(
+                                    "could not update the Steam shortcut of '{}': {err}",
+                                    normalized_new.common().name
+                                ),
+                            );
                         }
                         let _ = coordinator
                             .platform
@@ -215,27 +225,20 @@ impl LibraryManager {
                             coordinator.t().msg_remote_renamed_local_failed,
                             &[("new", &new_name), ("error", &err)],
                         ));
-                        coordinator.send_event(AppEvent::StatusChanged(AppStatus::Error {
-                            message: fill(
-                                coordinator.t().msg_renamed_save_failed,
-                                &[("error", &err)],
-                            ),
-                        }));
+                        coordinator.send_error_status("library", |t| {
+                            fill(t.msg_renamed_save_failed, &[("error", &err)])
+                        });
                     }
                 }
             }
             Ok(false) => {
-                coordinator.send_event(AppEvent::StatusChanged(AppStatus::Error {
-                    message: coordinator.t().msg_migration_failed_unchanged.into(),
-                }));
+                coordinator
+                    .send_error_status("library", |t| t.msg_migration_failed_unchanged.into());
             }
             Err(err) => {
-                coordinator.send_event(AppEvent::StatusChanged(AppStatus::Error {
-                    message: fill(
-                        coordinator.t().msg_migration_error_unchanged,
-                        &[("error", &err)],
-                    ),
-                }));
+                coordinator.send_error_status("library", |t| {
+                    fill(t.msg_migration_error_unchanged, &[("error", &err)])
+                });
             }
         }
 
@@ -245,17 +248,12 @@ impl LibraryManager {
     pub fn delete_entry(&self, coordinator: &DesktopCoordinator, entry: GameEntry) {
         let name = entry.common().name.clone();
 
-        let is_registered = self
-            .platform
-            .steam
-            .is_registered(&entry)
-            .unwrap_or(entry.common().steam_app_id.is_some());
+        let is_registered = self.platform.is_registered_in_steam(&entry);
         if is_registered {
             if let Err(err) = self.platform.steam.unregister(&entry) {
-                coordinator.send_toast(fill(
-                    coordinator.t().msg_steam_unregister_failed,
-                    &[("error", &err)],
-                ));
+                coordinator.send_error_toast("library", |t| {
+                    fill(t.msg_steam_unregister_failed, &[("error", &err)])
+                });
                 coordinator.release_admission();
                 return;
             }
@@ -277,10 +275,9 @@ impl LibraryManager {
                 ));
             }
             Err(err) => {
-                coordinator.send_toast(fill(
-                    coordinator.t().msg_category_delete_failed,
-                    &[("error", &err)],
-                ));
+                coordinator.send_error_toast("library", |t| {
+                    fill(t.msg_category_delete_failed, &[("error", &err)])
+                });
             }
         }
         coordinator.release_admission();
@@ -316,8 +313,9 @@ impl LibraryManager {
                 coordinator.send_event(AppEvent::ConfigReloaded(updated));
             }
             Err(err) => {
-                coordinator
-                    .send_toast(fill(coordinator.t().msg_reorder_failed, &[("error", &err)]));
+                coordinator.send_error_toast("library", |t| {
+                    fill(t.msg_reorder_failed, &[("error", &err)])
+                });
             }
         }
         coordinator.release_admission();
@@ -334,10 +332,9 @@ impl LibraryManager {
         let config = match coordinator.config_manager.load() {
             Ok(c) => c,
             Err(e) => {
-                coordinator.send_toast(fill(
-                    coordinator.t().msg_config_load_failed,
-                    &[("error", &e)],
-                ));
+                coordinator.send_error_toast("library", |t| {
+                    fill(t.msg_config_load_failed, &[("error", &e)])
+                });
                 coordinator.release_admission();
                 return;
             }
@@ -431,10 +428,9 @@ impl LibraryManager {
                     coordinator.send_toast(coordinator.t().msg_overrides_saved);
                 }
                 Err(err) => {
-                    coordinator.send_toast(fill(
-                        coordinator.t().msg_overrides_failed,
-                        &[("error", &err)],
-                    ));
+                    coordinator.send_error_toast("library", |t| {
+                        fill(t.msg_overrides_failed, &[("error", &err)])
+                    });
                 }
             }
             coordinator.release_admission();
@@ -483,9 +479,9 @@ impl LibraryManager {
         let built = match coordinator.build_orchestrator(&config) {
             Ok(b) => b,
             Err(e) => {
-                coordinator.send_event(AppEvent::StatusChanged(AppStatus::Error {
-                    message: fill(coordinator.t().msg_migration_failed, &[("error", &e)]),
-                }));
+                coordinator.send_error_status("library", |t| {
+                    fill(t.msg_migration_failed, &[("error", &e)])
+                });
                 coordinator.release_admission();
                 return;
             }
@@ -521,9 +517,7 @@ impl LibraryManager {
         let transfer_err = retained.quarantine_and_take_error().await;
         if let Some(err) = transfer_err {
             coordinator.record_transfer_error(err);
-            coordinator.send_event(AppEvent::StatusChanged(AppStatus::Error {
-                message: coordinator.t().msg_migration_failed_transfer.into(),
-            }));
+            coordinator.send_error_status("library", |t| t.msg_migration_failed_transfer.into());
             coordinator.release_admission();
             return;
         }
@@ -553,27 +547,20 @@ impl LibraryManager {
                             coordinator.t().msg_game_remote_renamed_local_failed,
                             &[("new", &new_effective_title), ("error", &err)],
                         ));
-                        coordinator.send_event(AppEvent::StatusChanged(AppStatus::Error {
-                            message: fill(
-                                coordinator.t().msg_renamed_save_failed,
-                                &[("error", &err)],
-                            ),
-                        }));
+                        coordinator.send_error_status("library", |t| {
+                            fill(t.msg_renamed_save_failed, &[("error", &err)])
+                        });
                     }
                 }
             }
             Ok(false) => {
-                coordinator.send_event(AppEvent::StatusChanged(AppStatus::Error {
-                    message: coordinator.t().msg_game_migration_failed_unchanged.into(),
-                }));
+                coordinator
+                    .send_error_status("library", |t| t.msg_game_migration_failed_unchanged.into());
             }
             Err(err) => {
-                coordinator.send_event(AppEvent::StatusChanged(AppStatus::Error {
-                    message: fill(
-                        coordinator.t().msg_game_migration_error_unchanged,
-                        &[("error", &err)],
-                    ),
-                }));
+                coordinator.send_error_status("library", |t| {
+                    fill(t.msg_game_migration_error_unchanged, &[("error", &err)])
+                });
             }
         }
 

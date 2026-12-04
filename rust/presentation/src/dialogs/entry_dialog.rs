@@ -75,7 +75,7 @@ pub fn render_entry_dialog(
                     save_fields(ui, form, events.on_pick_path, events.on_save_path_edited);
                     if let Some(error) = form.error_message {
                         ui.add_space(8.0);
-                        ui.label(RichText::new(error.message(t)).size(12.0).color(ERROR));
+                        ui.label(RichText::new(error.message(t)).size(13.0).color(ERROR));
                     }
                 });
 
@@ -150,7 +150,7 @@ fn identity_fields(ui: &mut Ui, form: &mut EntryFormState, existing_groups: &[St
         ui.add_space(4.0);
         ui.label(
             RichText::new(t.assign_existing_group)
-                .size(12.0)
+                .size(13.0)
                 .color(ON_SURFACE_DIM),
         );
         ui.add_space(4.0);

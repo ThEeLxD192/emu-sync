@@ -126,6 +126,14 @@ continue to work. EmuSync writes this file atomically and restricts it to the cu
 (`0600`) on POSIX systems. Treat the file as sensitive: do not publish it, attach it to bug
 reports, or commit it to source control.
 
+When something fails, EmuSync records what happened in `config.json.log` beside the
+configuration: errors with their cause, panics with the source location, and when syncs,
+game launches, updates and Drive connections started and ended. Past 1 MiB it is kept as
+`config.json.old.log` and a new log begins, so there are never more than two. Open it from
+**Drive → Open Log** and attach it to a bug report. URL queries, passwords in URLs, tokens
+and client secrets are removed before anything is written, but the log still names your
+folders and games, so read it before sharing.
+
 OAuth results update only the current credentials, preserving library changes made while
 the browser login is pending. Disconnecting Drive or replacing its credentials invalidates
 pending authorizations. Changing the OAuth client clears the previous client's refresh

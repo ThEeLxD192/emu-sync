@@ -19,7 +19,7 @@ const FIELD_RADIUS: u8 = 10;
 
 /// Small dim label shown above a field.
 pub(crate) fn field_label(ui: &mut Ui, text: &str) {
-    ui.label(RichText::new(text).size(12.0).color(ON_SURFACE_DIM));
+    ui.label(RichText::new(text).size(13.0).color(ON_SURFACE_DIM));
     ui.add_space(4.0);
 }
 
@@ -29,7 +29,7 @@ pub(crate) fn field_hint(ui: &mut Ui, text: &str, color: Color32) {
     ui.add_space(4.0);
     ui.horizontal(|ui| {
         ui.add_space(4.0);
-        ui.add(egui::Label::new(RichText::new(text).size(12.0).color(color)).wrap());
+        ui.add(egui::Label::new(RichText::new(text).size(13.0).color(color)).wrap());
     });
 }
 
@@ -62,7 +62,7 @@ pub(crate) fn text_field(
             .frame(frame)
             .hint_text(RichText::new(placeholder).color(ON_SURFACE_DIM.gamma_multiply(0.5)))
             .text_color(if focused { ON_BACKGROUND } else { ON_SURFACE })
-            .font(FontId::proportional(13.0))
+            .font(FontId::proportional(14.0))
             .desired_width(width)
             .min_size(vec2(width, FIELD_HEIGHT)),
     )
@@ -85,7 +85,7 @@ pub(crate) fn tonal_button(ui: &mut Ui, text: &str) -> Response {
     Pill {
         text,
         text_color: ON_SURFACE,
-        font: FontId::proportional(13.0),
+        font: FontId::proportional(14.0),
         fill: SURFACE_SELECTED,
         padding: vec2(16.0, 0.0),
         min_height: FIELD_HEIGHT,
@@ -100,7 +100,7 @@ pub(crate) fn text_button(ui: &mut Ui, text: &str, color: Color32) -> Response {
     Pill {
         text,
         text_color: color,
-        font: FontId::proportional(13.0),
+        font: FontId::proportional(14.0),
         fill: Color32::TRANSPARENT,
         padding: vec2(12.0, 0.0),
         min_height: FIELD_HEIGHT,
@@ -115,7 +115,7 @@ pub(crate) fn primary_button(ui: &mut Ui, text: &str) -> Response {
     Pill {
         text,
         text_color: Color32::WHITE,
-        font: FontId::proportional(13.0),
+        font: FontId::proportional(14.0),
         fill: PRIMARY,
         padding: vec2(24.0, 0.0),
         min_height: FIELD_HEIGHT,
@@ -138,7 +138,7 @@ pub(crate) fn filter_chip(
         icon: icon.map(|glyph| (glyph, color)),
         text,
         text_color: color,
-        font: FontId::proportional(13.0),
+        font: FontId::proportional(14.0),
         fill: if selected {
             PRIMARY_CONTAINER
         } else {
@@ -177,7 +177,7 @@ pub(crate) fn path_field(
             .map(|(label, _)| {
                 let text = ui.painter().layout_no_wrap(
                     (*label).to_owned(),
-                    FontId::proportional(13.0),
+                    FontId::proportional(14.0),
                     ON_SURFACE,
                 );
                 text.size().x + 32.0 + 8.0
@@ -391,7 +391,7 @@ fn excluded_folder_rows(
 
 fn text_width(ui: &Ui, text: &str) -> f32 {
     ui.painter()
-        .layout_no_wrap(text.to_owned(), FontId::proportional(13.0), Color32::WHITE)
+        .layout_no_wrap(text.to_owned(), FontId::proportional(14.0), Color32::WHITE)
         .size()
         .x
 }
@@ -421,7 +421,7 @@ pub(crate) fn secret_field(
                 .password(!*revealed)
                 .hint_text(RichText::new(placeholder).color(ON_SURFACE_DIM.gamma_multiply(0.5)))
                 .text_color(if focused { ON_BACKGROUND } else { ON_SURFACE })
-                .font(FontId::proportional(13.0))
+                .font(FontId::proportional(14.0))
                 .desired_width(width)
                 .min_size(vec2(width, FIELD_HEIGHT)),
         );

@@ -378,7 +378,9 @@ async fn a_manual_check_against_an_unavailable_server_says_it_could_not_check_ne
     );
     assert_eq!(
         toasts(&seen),
-        vec!["Could not check for updates: HTTP error: 503 Service Unavailable"],
+        vec![
+            "Could not check for updates: HTTP error: 503 Service Unavailable\n\nThe log has the details: Drive → Open Log."
+        ],
         "{seen:?}"
     );
     assert!(
@@ -409,7 +411,7 @@ async fn a_manual_check_in_spanish_reports_the_failure_in_spanish() {
     let detail = check_failed_detail(&seen);
     assert_eq!(
         toasts(&seen),
-        vec![format!("No se pudo comprobar si hay actualizaciones: {detail}").as_str()],
+        vec![format!("No se pudo comprobar si hay actualizaciones: {detail}\n\nEl log tiene los detalles: Drive → Abrir log.").as_str()],
         "{seen:?}"
     );
 }
@@ -432,7 +434,7 @@ async fn a_manual_check_whose_connection_closes_or_whose_answer_is_not_a_release
         assert!(!detail.is_empty(), "{base}: the failure has a detail");
         assert_eq!(
             toasts(&seen),
-            vec![format!("Could not check for updates: {detail}").as_str()],
+            vec![format!("Could not check for updates: {detail}\n\nThe log has the details: Drive → Open Log.").as_str()],
             "{base}: {seen:?}"
         );
     }
@@ -480,7 +482,7 @@ async fn a_failed_automatic_check_stays_silent_and_a_later_manual_one_reports_it
     let detail = check_failed_detail(&seen);
     assert_eq!(
         toasts(&seen),
-        vec![format!("Could not check for updates: {detail}").as_str()],
+        vec![format!("Could not check for updates: {detail}\n\nThe log has the details: Drive → Open Log.").as_str()],
         "only the manual check reports the failure: {seen:?}"
     );
 }

@@ -115,6 +115,8 @@ where
 pub fn direct_client() -> reqwest::Client {
     reqwest::Client::builder()
         .no_proxy()
+        // Plain HTTP to local servers: no roots, so the host's certificate store is never read.
+        .tls_certs_only(Vec::new())
         .build()
         .expect("build a direct HTTP client")
 }

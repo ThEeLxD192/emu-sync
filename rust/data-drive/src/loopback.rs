@@ -14,7 +14,7 @@ use tokio::{
 /// verifier. Never logged or reused.
 fn random_secret() -> Result<String, OAuthError> {
     let mut random = [0u8; 32];
-    getrandom::getrandom(&mut random).map_err(|e| OAuthError::Provider(e.to_string()))?;
+    getrandom::fill(&mut random).map_err(|e| OAuthError::Provider(e.to_string()))?;
     Ok(URL_SAFE_NO_PAD.encode(random))
 }
 

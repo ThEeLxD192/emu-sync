@@ -69,7 +69,7 @@ pub fn render_sidebar(
                 ui.set_min_height(28.0);
                 ui.label(
                     RichText::new(crate::i18n::tr(ui.ctx()).library)
-                        .size(12.0)
+                        .size(13.0)
                         .color(ON_SURFACE_DIM)
                         .extra_letter_spacing(1.5),
                 );

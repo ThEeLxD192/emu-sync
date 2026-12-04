@@ -3,9 +3,9 @@
 //! may yield the hash of an asset.
 
 use crate::common::signed_release::{sign_with_test_key, test_release_key};
+use aws_lc_rs::signature::Ed25519KeyPair;
 use base64::{Engine, engine::general_purpose::STANDARD};
 use emusync_data_updates::{ReleaseKey, UpdateError, signed_sha256};
-use ring::signature::Ed25519KeyPair;
 
 const APPIMAGE: &str = "EmuSync-x86_64.AppImage";
 const MSI: &str = "EmuSync-x86_64.msi";

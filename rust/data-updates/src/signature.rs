@@ -2,8 +2,8 @@
 //! to every release: `EmuSync release <tag>`, then one `<sha256>  <asset>` line per asset.
 
 use crate::error::UpdateError;
+use aws_lc_rs::signature::{ED25519, UnparsedPublicKey};
 use base64::{Engine, engine::general_purpose::STANDARD};
-use ring::signature::{ED25519, UnparsedPublicKey};
 use std::fmt;
 
 /// The names under which a release carries its manifest and the manifest's signature.

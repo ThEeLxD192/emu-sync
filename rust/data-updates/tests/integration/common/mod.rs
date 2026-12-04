@@ -370,6 +370,8 @@ pub fn response_with_content_length(status_line: &str, body: &[u8]) -> Vec<u8> {
 pub fn client() -> reqwest::Client {
     reqwest::Client::builder()
         .no_proxy()
+        // Plain HTTP to local servers: no roots, so the host's certificate store is never read.
+        .tls_certs_only(Vec::new())
         .build()
         .expect("build no-proxy reqwest client")
 }

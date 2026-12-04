@@ -1,12 +1,12 @@
 //! Signed release manifests for tests, made with a test key in the format that
 //! `cargo xtask sign-and-publish-release` writes (as in the `data-updates` tests).
 
-use base64::{Engine, engine::general_purpose::STANDARD};
-use emusync_data_updates::{MANIFEST_NAME, ReleaseKey, SIGNATURE_NAME};
-use ring::{
+use aws_lc_rs::{
     digest::{SHA256, digest},
     signature::{Ed25519KeyPair, KeyPair},
 };
+use base64::{Engine, engine::general_purpose::STANDARD};
+use emusync_data_updates::{MANIFEST_NAME, ReleaseKey, SIGNATURE_NAME};
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
     net::TcpListener,

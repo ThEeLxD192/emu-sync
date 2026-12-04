@@ -35,13 +35,13 @@ pub fn render_toast(ui: &mut Ui, message: &str, on_dismiss: &mut impl FnMut()) {
                 ui.scope(|ui| {
                     ui.set_max_width(MESSAGE_MAX_WIDTH);
                     ui.add(
-                        Label::new(RichText::new(message).size(13.0).color(ON_BACKGROUND)).wrap(),
+                        Label::new(RichText::new(message).size(14.0).color(ON_BACKGROUND)).wrap(),
                     );
                 });
                 ui.add_space(12.0);
                 if ui
                     .add(
-                        Button::new(RichText::new("x").size(12.0).color(ON_SURFACE))
+                        Button::new(RichText::new("x").size(13.0).color(ON_SURFACE))
                             .min_size(Vec2::splat(DISMISS_SIZE)),
                     )
                     .clicked()
