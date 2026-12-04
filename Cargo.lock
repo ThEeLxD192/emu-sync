@@ -900,7 +900,7 @@ dependencies = [
 
 [[package]]
 name = "emusync-application"
-version = "2.2.1"
+version = "2.3.0"
 dependencies = [
  "emusync-domain",
  "tokio",
@@ -973,7 +973,7 @@ dependencies = [
 
 [[package]]
 name = "emusync-desktop-app"
-version = "2.2.1"
+version = "2.3.0"
 dependencies = [
  "aws-lc-rs",
  "base64",
@@ -1020,7 +1020,7 @@ dependencies = [
 
 [[package]]
 name = "emusync-presentation"
-version = "2.2.1"
+version = "2.3.0"
 dependencies = [
  "criterion",
  "egui",
