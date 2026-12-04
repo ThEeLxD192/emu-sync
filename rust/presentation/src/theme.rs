@@ -44,6 +44,7 @@ pub mod glyph {
     pub const DOWNLOAD: &str = "\u{F01DA}";
     pub const PLUS: &str = "\u{F0415}";
     pub const FOLDER_OPEN: &str = "\u{F0770}";
+    pub const LOG: &str = "\u{F09EE}";
     pub const CONTROLLER: &str = "\u{F0B82}";
     pub const GAMEPAD: &str = "\u{F0296}";
     pub const DRAG: &str = "\u{F01DD}";

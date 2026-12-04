@@ -551,6 +551,12 @@ fn error_dialog(ctx: &egui::Context, message: &str, on_dismiss: &mut dyn FnMut()
         ScrollArea::vertical().max_height(260.0).show(ui, |ui| {
             ui.label(RichText::new(message).size(13.0).color(ON_SURFACE));
         });
+        ui.add_space(8.0);
+        ui.label(
+            RichText::new(t.error_log_hint)
+                .size(12.0)
+                .color(ON_SURFACE_DIM),
+        );
         ui.add_space(20.0);
         ui.vertical_centered(|ui| primary_button(ui, t.close).clicked())
             .inner

@@ -21,6 +21,9 @@ pub use runtime_owner::{CloseState, Closing, RecoveryPanicked, RecoveryStartErro
 pub mod coordinator;
 pub use coordinator::{DesktopCoordinator, DriveEndpoints, resolve_effective_targets};
 
+pub mod diagnostic_log;
+pub use diagnostic_log::DiagnosticLog;
+
 pub mod events;
 pub mod language;
 pub use events::{

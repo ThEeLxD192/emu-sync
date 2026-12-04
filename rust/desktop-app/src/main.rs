@@ -8,6 +8,9 @@ use emusync_data_local::ConfigManager;
 use emusync_desktop_app::{
     AppEvent, AuthorizedTransferFailure, CloseState, DesktopCoordinator, RuntimeOwner,
     apply_entry_games_scanned, apply_steam_state_refreshed, apply_update_state_changed,
+    diagnostic_log::{
+        DiagnosticLog, LogFiles, MAX_LOG_BYTES, install_panic_hook, system_description,
+    },
 };
 use emusync_domain::config::ConfigurationStore;
 use emusync_platform_desktop::{SteamShortcutManager, is_gamescope_session};
@@ -56,6 +59,8 @@ struct App {
     perf: Option<perf::PerfLog>,
     /// When egui asked to be drawn again (an animation or a delayed repaint).
     repaint_at: Option<Instant>,
+    /// Where errors and the operations around them are recorded.
+    log: DiagnosticLog,
 }
 
 impl ApplicationHandler for App {
@@ -116,6 +121,20 @@ impl ApplicationHandler for App {
                 Default::default(),
             ));
             pollster::block_on(painter.set_window(egui::ViewportId::ROOT, Some(window.clone())))?;
+            if let Some(render_state) = painter.render_state() {
+                let adapter = render_state.adapter.get_info();
+                self.log.info(
+                    "startup",
+                    format_args!(
+                        "rendering with {:?} on {} ({:?}; driver {} {})",
+                        adapter.backend,
+                        adapter.name,
+                        adapter.device_type,
+                        adapter.driver,
+                        adapter.driver_info
+                    ),
+                );
+            }
 
             let w_clone = window.clone();
             let redraw = Arc::new(move || {
@@ -128,7 +147,8 @@ impl ApplicationHandler for App {
                 redraw,
                 self.operations.handle().clone(),
             )
-            .with_supervisor(self.operations.supervisor());
+            .with_supervisor(self.operations.supervisor())
+            .with_diagnostic_log(self.log.clone());
             coordinator.initialize();
 
             Ok((window, state, painter, coordinator))
@@ -141,6 +161,10 @@ impl ApplicationHandler for App {
                 self.coordinator = Some(coordinator);
             }
             Err(error) => {
+                self.log.error(
+                    "startup",
+                    format_args!("the window could not be opened: {error}"),
+                );
                 self.error = Some(error.to_string());
                 event_loop.exit();
             }
@@ -175,6 +199,10 @@ impl ApplicationHandler for App {
                 ));
             }
             CloseState::RecoveryRequired => {
+                self.log.error(
+                    "close",
+                    "closing was stopped: a sync operation needs recovery first",
+                );
                 self.closing = false;
                 self.close_notice = true;
                 self.emusync_app.state.status = AppStatus::Error {
@@ -192,7 +220,10 @@ impl ApplicationHandler for App {
                     window.request_redraw();
                 }
             }
-            CloseState::Ready => event_loop.exit(),
+            CloseState::Ready => {
+                self.log.info("close", "EmuSync is closing");
+                event_loop.exit();
+            }
         }
     }
 
@@ -673,14 +704,62 @@ fn preview_update_state(name: &str) -> Option<emusync_application::UpdateState> 
     })
 }
 
+/// How long closing waits for the last records to reach the log.
+const CLOSE_LOG_FLUSH_TIMEOUT: Duration = Duration::from_secs(2);
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let started = Instant::now();
-    let perf = perf::PerfLog::from_env(started)?;
     let args: Vec<OsString> = std::env::args_os().skip(1).collect();
     #[cfg(debug_assertions)]
     let (args, preview_update) = take_preview_update(args)?;
+    #[cfg(not(debug_assertions))]
+    let preview_update = None;
     let explicit = config_argument(args)?;
     let path = emusync_data_local::resolve_config_location(explicit.as_deref())?;
+    let log = open_diagnostic_log(&path);
+    install_panic_hook(log.clone());
+    log.info(
+        "startup",
+        format_args!(
+            "EmuSync {} started on {}; configuration {}{}",
+            env!("CARGO_PKG_VERSION"),
+            system_description(),
+            path.display(),
+            if is_gamescope_session() {
+                "; inside gamescope"
+            } else {
+                ""
+            }
+        ),
+    );
+    let result = run(started, path, log.clone(), preview_update);
+    if let Err(error) = &result {
+        log.error("startup", format_args!("EmuSync stopped: {error}"));
+    }
+    log.flush(CLOSE_LOG_FLUSH_TIMEOUT);
+    result
+}
+
+/// The log beside the configuration; without one, EmuSync still runs and says why on
+/// standard error.
+fn open_diagnostic_log(config: &std::path::Path) -> DiagnosticLog {
+    let files = LogFiles::beside(config);
+    DiagnosticLog::open(files.clone(), MAX_LOG_BYTES).unwrap_or_else(|error| {
+        eprintln!(
+            "EmuSync: the log {} could not be opened: {error}",
+            files.current.display()
+        );
+        DiagnosticLog::disabled()
+    })
+}
+
+fn run(
+    started: Instant,
+    path: std::path::PathBuf,
+    log: DiagnosticLog,
+    preview_update: Option<emusync_application::UpdateState>,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let perf = perf::PerfLog::from_env(started)?;
     let configuration = emusync_data_local::ConfigManager::new(&path)?;
     configuration.load()?;
     let event_loop = EventLoop::new()?;
@@ -690,7 +769,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut emusync_app = EmuSyncApp::new();
     emusync_app.fullscreen_detector = SteamShortcutManager::detect_fullscreen_args;
     emusync_app.state.config_path = path.display().to_string();
-    #[cfg(debug_assertions)]
     if let Some(state) = preview_update {
         emusync_app.state.update_state = state;
         emusync_app.state.show_update_dialog = true;
@@ -714,6 +792,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         current_update_revision: Default::default(),
         perf,
         repaint_at: None,
+        log,
     };
     event_loop.run_app(&mut app)?;
     if let Some(error) = app.error {

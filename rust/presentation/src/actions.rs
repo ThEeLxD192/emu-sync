@@ -72,6 +72,8 @@ pub enum UiAction {
     RetryPostSync,
     ClearStatus,
     OpenConfigDirectory,
+    /// Opens the diagnostic log in the system's viewer.
+    OpenLog,
     PickPath {
         /// Identifies this request; the answer must echo it.
         request_id: u64,
@@ -166,6 +168,7 @@ impl std::fmt::Debug for UiAction {
             Self::RetryPostSync => f.write_str("RetryPostSync"),
             Self::ClearStatus => f.write_str("ClearStatus"),
             Self::OpenConfigDirectory => f.write_str("OpenConfigDirectory"),
+            Self::OpenLog => f.write_str("OpenLog"),
             Self::PickPath {
                 request_id,
                 target,

@@ -1,14 +1,20 @@
 //! Application updates: release checks, AppImage download and replacement on restart.
 
 use super::proxy::ProxyPolicy;
-use crate::events::{AppEvent, EventSender};
+use crate::{
+    diagnostic_log::{DiagnosticLog, error_chain},
+    events::{AppEvent, EventSender},
+};
 use emusync_application::{UpdateCoordinator, UpdateState};
 use emusync_data_updates::{
     GitHubUpdateSource, ReleaseKey, ReleaseTransport, release_client_builder,
 };
 use emusync_domain::update::UpdateInfo;
 use emusync_platform_desktop::{DesktopUpdateInstaller, UpdateStagingFiles};
-use emusync_presentation::i18n::fill;
+use emusync_presentation::{
+    dialogs::update_failure_message,
+    i18n::{Language, fill, texts},
+};
 use std::sync::{Arc, Mutex};
 use tokio::{runtime::Handle, task::JoinHandle};
 
@@ -73,16 +79,33 @@ impl UpdateSourceConfig {
     }
 }
 
-/// The error followed by each of its causes, which `reqwest` leaves out of its message.
-fn with_causes(error: &dyn std::error::Error) -> String {
-    let mut message = error.to_string();
-    let mut cause = error.source();
-    while let Some(current) = cause {
-        message.push_str(": ");
-        message.push_str(&current.to_string());
-        cause = current.source();
+/// Records the update states worth reading later: what was found, what is ready, and
+/// every failure, whether or not the user asked for the check.
+fn log_update_state(log: &DiagnosticLog, state: &UpdateState) {
+    match state {
+        UpdateState::Available(info) => {
+            log.info(
+                "update",
+                format_args!("version {} is available", info.version),
+            );
+        }
+        UpdateState::ReadyToRestart {
+            downloaded_path, ..
+        } => {
+            log.info(
+                "update",
+                format_args!("the update was downloaded to {downloaded_path}"),
+            );
+        }
+        UpdateState::Idle | UpdateState::Checking | UpdateState::Downloading { .. } => {}
+        UpdateState::CheckFailed(_)
+        | UpdateState::DownloadFailed(_)
+        | UpdateState::RestartFailed { .. } => {
+            if let Some(message) = update_failure_message(texts(Language::English), state) {
+                log.error("update", message);
+            }
+        }
     }
-    message
 }
 
 type DesktopUpdater =
@@ -116,6 +139,7 @@ impl UpdateServices {
         controlled_release_key: ReleaseKey,
         event_tx: EventSender,
         tokio_handle: Handle,
+        log: DiagnosticLog,
     ) -> Self {
         let (base_url, transport, release_key) = match source {
             UpdateSourceConfig::GitHub => {
@@ -139,7 +163,14 @@ impl UpdateServices {
         {
             Ok(client) => client,
             Err(error) => {
-                let reason = UpdatesUnavailable::ClientFailed(with_causes(&error));
+                let detail = error_chain(&error);
+                log.error(
+                    "update",
+                    format_args!(
+                        "updates are unavailable: the HTTP client could not be built: {detail}"
+                    ),
+                );
+                let reason = UpdatesUnavailable::ClientFailed(detail);
                 return Self::without_updater(reason, tokio_handle);
             }
         };
@@ -164,6 +195,7 @@ impl UpdateServices {
             UpdateStagingFiles::default_for_platform(),
             installer,
             move |state: &UpdateState, revision| {
+                log_update_state(&log, state);
                 let _ = event_tx.send(AppEvent::UpdateStateChanged(state.clone(), revision));
             },
         );
@@ -184,6 +216,12 @@ impl UpdateServices {
 
     pub fn is_enabled(&self) -> bool {
         self.updater.is_ok()
+    }
+
+    /// Whether updates are unavailable because something failed (recorded in the log),
+    /// rather than by design in this build.
+    pub fn is_unavailable_by_failure(&self) -> bool {
+        matches!(self.updater, Err(UpdatesUnavailable::ClientFailed(_)))
     }
 
     /// Why updates are unavailable, for the user who asked for one.

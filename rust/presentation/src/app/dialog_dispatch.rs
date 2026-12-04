@@ -201,6 +201,7 @@ pub(super) fn handle_drive(
     let mut connect_args = None;
     let mut unlink_clicked = false;
     let mut open_cfg = false;
+    let mut open_log = false;
 
     render_drive_setup_dialog(
         ctx,
@@ -210,6 +211,7 @@ pub(super) fn handle_drive(
             on_save_connect: &mut |id, sec| connect_args = Some((id, sec)),
             on_unlink: &mut || unlink_clicked = true,
             on_open_config: &mut || open_cfg = true,
+            on_open_log: &mut || open_log = true,
             on_close: &mut || close = true,
         },
     );
@@ -225,6 +227,9 @@ pub(super) fn handle_drive(
     }
     if open_cfg {
         actions.push(UiAction::OpenConfigDirectory);
+    }
+    if open_log {
+        actions.push(UiAction::OpenLog);
     }
     close
 }

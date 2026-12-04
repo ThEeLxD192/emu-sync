@@ -41,15 +41,17 @@ pub struct SyncOperations;
 
 impl SyncOperations {
     pub async fn execute_launch_game(coordinator: DesktopCoordinator, item: GameItem) {
+        let game = item.effective_title();
+        coordinator.log.info(
+            "game",
+            format_args!("launching '{game}' from '{}'", item.entry.common().name),
+        );
         let config = match coordinator.config_manager.load() {
             Ok(c) => c,
             Err(e) => {
-                coordinator.send_event(AppEvent::StatusChanged(AppStatus::Error {
-                    message: fill(
-                        coordinator.t().msg_configuration_load_failed,
-                        &[("error", &e)],
-                    ),
-                }));
+                coordinator.send_error_status("game", |t| {
+                    fill(t.msg_configuration_load_failed, &[("error", &e)])
+                });
                 coordinator.release_admission();
                 return;
             }
@@ -63,9 +65,7 @@ impl SyncOperations {
         {
             Some(e) => e.clone(),
             None => {
-                coordinator.send_event(AppEvent::StatusChanged(AppStatus::Error {
-                    message: coordinator.t().msg_game_category_missing.into(),
-                }));
+                coordinator.send_error_status("game", |t| t.msg_game_category_missing.into());
                 coordinator.release_admission();
                 return;
             }
@@ -75,9 +75,8 @@ impl SyncOperations {
         let targets = match resolve_effective_targets(&entry, item.rom_file.as_deref()) {
             Ok(t) => t,
             Err(e) => {
-                coordinator.send_event(AppEvent::StatusChanged(AppStatus::Error {
-                    message: fill(coordinator.t().msg_targets_failed, &[("error", &e)]),
-                }));
+                coordinator
+                    .send_error_status("game", |t| fill(t.msg_targets_failed, &[("error", &e)]));
                 coordinator.release_admission();
                 return;
             }
@@ -109,13 +108,20 @@ impl SyncOperations {
             match runner.launch(req).await {
                 Ok(result) => {
                     if result.exit_code != 0 {
-                        coordinator.send_event(AppEvent::StatusChanged(AppStatus::Error {
-                            message: fill(
-                                coordinator.t().msg_game_exit_code,
+                        coordinator.send_error_status("game", |t| {
+                            fill(
+                                t.msg_game_exit_code,
                                 &[("game", &effective_title), ("code", &result.exit_code)],
-                            ),
-                        }));
+                            )
+                        });
                     } else {
+                        coordinator.log.info(
+                            "game",
+                            format_args!(
+                                "'{effective_title}' closed after {} s",
+                                result.duration_ms / 1000
+                            ),
+                        );
                         coordinator.send_event(AppEvent::StatusChanged(AppStatus::Idle));
                         coordinator.send_toast(fill(
                             coordinator.t().msg_session_finished,
@@ -124,12 +130,9 @@ impl SyncOperations {
                     }
                 }
                 Err(err) => {
-                    coordinator.send_event(AppEvent::StatusChanged(AppStatus::Error {
-                        message: fill(
-                            coordinator.t().msg_launch_failed,
-                            &[("error", &format!("{err:?}"))],
-                        ),
-                    }));
+                    coordinator.send_error_status("game", |t| {
+                        fill(t.msg_launch_failed, &[("error", &err)])
+                    });
                 }
             }
             coordinator.release_admission();
@@ -150,9 +153,8 @@ impl SyncOperations {
         let built = match coordinator.build_orchestrator(&config) {
             Ok(b) => b,
             Err(e) => {
-                coordinator.send_event(AppEvent::StatusChanged(AppStatus::Error {
-                    message: fill(coordinator.t().msg_sync_init_failed, &[("error", &e)]),
-                }));
+                coordinator
+                    .send_error_status("game", |t| fill(t.msg_sync_init_failed, &[("error", &e)]));
                 coordinator.release_admission();
                 return;
             }
@@ -177,23 +179,23 @@ impl SyncOperations {
             && let Some(err) = retained.quarantine_and_take_error().await
         {
             coordinator.record_transfer_error(err);
-            coordinator.send_event(AppEvent::StatusChanged(AppStatus::Error {
-                message: coordinator.t().msg_sync_failed_session.into(),
-            }));
+            coordinator.send_error_status("game", |t| t.msg_sync_failed_session.into());
             coordinator.release_admission();
             return;
         }
 
         match play_res {
             Ok(()) => {
+                coordinator
+                    .log
+                    .info("game", format_args!("session of '{game}' finished"));
                 if matches!(*last_event.lock().unwrap(), Some(SyncEvent::Idle)) {
                     coordinator.check_sync_entry_background(entry);
                 }
             }
             Err(err) => {
-                coordinator.send_event(AppEvent::StatusChanged(AppStatus::Error {
-                    message: fill(coordinator.t().msg_sync_error, &[("error", &err)]),
-                }));
+                coordinator
+                    .send_error_status("game", |t| fill(t.msg_sync_error, &[("error", &err)]));
             }
         }
 
@@ -202,13 +204,14 @@ impl SyncOperations {
 
     pub async fn execute_sync_entry(coordinator: DesktopCoordinator, entry: GameEntry) {
         let name = entry.common().name.clone();
+        coordinator
+            .log
+            .info("sync", format_args!("synchronizing '{name}'"));
         let config = match coordinator.config_manager.load() {
             Ok(c) => c,
             Err(e) => {
-                coordinator.send_toast(fill(
-                    coordinator.t().msg_config_load_failed,
-                    &[("error", &e)],
-                ));
+                coordinator
+                    .send_error_toast("sync", |t| fill(t.msg_config_load_failed, &[("error", &e)]));
                 coordinator.release_admission();
                 return;
             }
@@ -235,9 +238,8 @@ impl SyncOperations {
                     entry_name: name.clone(),
                     status: CloudSyncStatus::Error,
                 });
-                coordinator.send_event(AppEvent::StatusChanged(AppStatus::Error {
-                    message: fill(coordinator.t().msg_sync_init_failed, &[("error", &e)]),
-                }));
+                coordinator
+                    .send_error_status("sync", |t| fill(t.msg_sync_init_failed, &[("error", &e)]));
                 coordinator.release_admission();
                 return;
             }
@@ -256,24 +258,27 @@ impl SyncOperations {
             // Say what failed: a bare "recovery is required" hides whether the transfer was
             // uncertain or an unrelated local error left it unfinished.
             let detail = err.to_string();
-            eprintln!("EmuSync: sync of '{name}' failed during transfer: {detail}");
+            coordinator.log.error(
+                "sync",
+                format_args!("synchronizing '{name}' failed during a transfer"),
+            );
             coordinator.record_transfer_error(err);
             coordinator.send_event(AppEvent::SyncStatusUpdated {
                 entry_name: name,
                 status: CloudSyncStatus::Error,
             });
-            coordinator.send_event(AppEvent::StatusChanged(AppStatus::Error {
-                message: fill(
-                    coordinator.t().msg_sync_failed_transfer,
-                    &[("detail", &detail)],
-                ),
-            }));
+            coordinator.send_error_status("sync", |t| {
+                fill(t.msg_sync_failed_transfer, &[("detail", &detail)])
+            });
             coordinator.release_admission();
             return;
         }
 
         match sync_res {
             Ok(true) => {
+                coordinator
+                    .log
+                    .info("sync", format_args!("'{name}' is synchronized"));
                 coordinator.send_event(AppEvent::SyncStatusUpdated {
                     entry_name: name.clone(),
                     status: CloudSyncStatus::InSync,
@@ -285,20 +290,25 @@ impl SyncOperations {
                 ));
             }
             Ok(false) => {
+                coordinator.log.info(
+                    "sync",
+                    format_args!("synchronizing '{name}' stopped before finishing"),
+                );
                 coordinator.check_sync_entry_background(entry);
                 coordinator.send_event(AppEvent::StatusChanged(AppStatus::Idle));
             }
             Err(err) => {
                 // A failure that needed no recovery is reported with its own text.
                 let reason = retained.take_notice().unwrap_or_else(|| err.to_string());
-                eprintln!("EmuSync: sync of '{name}' failed: {reason}");
+                coordinator
+                    .log
+                    .error("sync", format_args!("synchronizing '{name}' failed"));
                 coordinator.send_event(AppEvent::SyncStatusUpdated {
                     entry_name: name,
                     status: CloudSyncStatus::Error,
                 });
-                coordinator.send_event(AppEvent::StatusChanged(AppStatus::Error {
-                    message: fill(coordinator.t().msg_sync_failed, &[("reason", &reason)]),
-                }));
+                coordinator
+                    .send_error_status("sync", |t| fill(t.msg_sync_failed, &[("reason", &reason)]));
             }
         }
 
@@ -309,7 +319,13 @@ impl SyncOperations {
         let name = entry.common().name.clone();
         let config = match coordinator.config_manager.load() {
             Ok(c) => c,
-            Err(_) => return,
+            Err(err) => {
+                coordinator.log.error(
+                    "check",
+                    format_args!("checking '{name}': the configuration could not be read: {err}"),
+                );
+                return;
+            }
         };
 
         if !drive_connected(&config) {
@@ -328,7 +344,11 @@ impl SyncOperations {
         // Use a dedicated check orchestrator that does NOT overwrite interactive controls
         let built = match coordinator.build_check_orchestrator(&config) {
             Ok(b) => b,
-            Err(_) => {
+            Err(err) => {
+                coordinator.log.error(
+                    "check",
+                    format_args!("checking '{name}' could not start: {err}"),
+                );
                 coordinator.send_event(AppEvent::SyncStatusUpdated {
                     entry_name: name,
                     status: CloudSyncStatus::Error,
@@ -343,7 +363,19 @@ impl SyncOperations {
             Ok(EntrySyncStatus::Conflict) => CloudSyncStatus::Conflict,
             Ok(EntrySyncStatus::NotConfigured) => CloudSyncStatus::NotConfigured,
             Ok(EntrySyncStatus::Idle) => CloudSyncStatus::Idle,
-            Ok(EntrySyncStatus::Error) | Err(_) => CloudSyncStatus::Error,
+            Ok(EntrySyncStatus::Error) => {
+                coordinator.log.error(
+                    "check",
+                    format_args!("checking '{name}' failed; the checker does not report why"),
+                );
+                CloudSyncStatus::Error
+            }
+            Err(err) => {
+                coordinator
+                    .log
+                    .error("check", format_args!("checking '{name}' failed: {err}"));
+                CloudSyncStatus::Error
+            }
         };
 
         coordinator.send_event(AppEvent::SyncStatusUpdated {
@@ -363,11 +395,14 @@ impl SyncOperations {
         let steam_launches = Arc::new(coordinator.platform.steam.clone());
         let runner = GameRunner::new(steam_launches);
 
+        coordinator.log.info(
+            "game",
+            format_args!("opening the emulator of '{}'", emulator.common.name),
+        );
         if let Err(e) = runner.open_emulator(&emulator).await {
-            coordinator.send_toast(fill(
-                coordinator.t().msg_emulator_launch_failed,
-                &[("error", &e)],
-            ));
+            coordinator.send_error_toast("game", |t| {
+                fill(t.msg_emulator_launch_failed, &[("error", &e)])
+            });
         }
 
         coordinator.release_admission();
