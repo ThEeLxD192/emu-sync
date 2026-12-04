@@ -22,7 +22,7 @@ use std::{
     fs,
     path::Path,
     sync::{Arc, Barrier},
-    time::{Duration, Instant},
+    time::Duration,
 };
 use tempfile::tempdir;
 use tokio::net::TcpListener;
@@ -173,7 +173,7 @@ fn logging_never_waits_for_a_stuck_disk_and_the_file_later_says_how_many_records
     );
 
     // With the queue full, a flush gives up at its deadline.
-    let started = Instant::now();
+    let started = std::time::Instant::now();
     assert!(!log.flush(Duration::from_millis(200)));
     assert!(
         started.elapsed() < Duration::from_secs(5),
@@ -226,7 +226,7 @@ fn a_flush_while_the_writer_is_stuck_gives_up_at_its_deadline_in_every_thread() 
             .map(|_| {
                 let log = log.clone();
                 scope.spawn(move || {
-                    let started = Instant::now();
+                    let started = std::time::Instant::now();
                     (log.flush(flush_timeout), started.elapsed())
                 })
             })
